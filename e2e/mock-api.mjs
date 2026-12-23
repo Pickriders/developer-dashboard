@@ -1821,6 +1821,9 @@ createServer(async (req, res) => {
     return send(200, { id: incident.id });
   }
 
+  // Which developer features are on (no sign-in), as backend-api answers by default: bidding is off.
+  if (req.method === "GET" && url.pathname === `${D}/features`) return send(200, { bidding: false });
+
   // The public Developer API (what the docs' Try it calls from the browser): any origin may call it,
   // as backend-api allows, and each route is the dashboard route of the same name, as the key's team.
   if (url.pathname.startsWith(PUBLIC) && !url.pathname.startsWith(D)) {

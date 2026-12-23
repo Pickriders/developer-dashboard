@@ -7,7 +7,10 @@ import { CornerDownLeft, FileText, Search } from "lucide-react";
 import { Kbd } from "@/components/kit/kbd";
 import { Modal } from "@/components/ui/modal";
 import { DOC_PAGES, docHref, searchDocs } from "@/lib/docs/pages";
+import { available } from "@/lib/features";
 import { cn } from "@/lib/utils";
+
+import { useFeatures } from "./features";
 
 /**
  * Search the docs: the button in the header, or press / or ⌘K anywhere. Results update as you
@@ -76,7 +79,11 @@ function SearchBody({ onDone }: { onDone: () => void }) {
     const frame = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, []);
-  const results = query.trim() ? searchDocs(query) : SUGGESTED.map((slug) => DOC_PAGES.find((p) => p.slug === slug)!);
+  // Pages whose feature is off aren't found.
+  const pages = available(DOC_PAGES, useFeatures());
+  const results = query.trim()
+    ? searchDocs(query, pages)
+    : SUGGESTED.map((slug) => DOC_PAGES.find((p) => p.slug === slug)!);
   const listId = React.useId();
 
   const go = (slug: string) => {

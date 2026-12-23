@@ -407,10 +407,10 @@ test("events: every type has its page and example, reached from webhooks", async
 });
 
 test("guides have their own section, each with examples in four languages", async ({ page }) => {
-  await page.goto("/docs/guides/bidding");
+  await page.goto("/docs/guides/scheduling");
   const nav = page.getByRole("navigation", { name: "Docs" }).first();
   await expect(nav.getByText("Guides", { exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Bidding" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Scheduling" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("tablist", { name: "Language" }).first().getByRole("tab")).toHaveText([
     "curl",
     "Node.js",
@@ -419,6 +419,34 @@ test("guides have their own section, each with examples in four languages", asyn
   ]);
   // Event pages are searchable, but kept out of the sidebar.
   await expect(nav.getByRole("link", { name: "order.delivered" })).toHaveCount(0);
+});
+
+test("bidding, behind a feature flag that's off, is out of the guides and marked where it's mentioned", async ({
+  page,
+  request,
+}) => {
+  // The mock API answers GET /dashboard/features as the backend does by default: { bidding: false }.
+  await page.goto("/docs/guides/bidding");
+  const nav = page.getByRole("navigation", { name: "Docs" }).first();
+  await expect(nav.getByText("Guides", { exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Bidding" })).toHaveCount(0);
+  await expect(page.getByText("Bidding isn't available yet", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ask for offers" })).toHaveCount(0);
+
+  // The guide before it links past it.
+  await page.goto("/docs/guides/scheduling");
+  await expect(page.locator("main").getByRole("link", { name: /Bidding/ })).toHaveCount(0);
+
+  // Its events are still listed, marked.
+  await page.goto("/docs/events");
+  const offer = page.locator("main li").filter({ hasText: "order.offer.created" });
+  await expect(offer.getByText("Not available yet")).toBeVisible();
+  await expect(
+    page.locator("main li").filter({ hasText: "order.delivered" }).getByText("Not available yet"),
+  ).toHaveCount(0);
+
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain("/docs/guides/bidding");
 });
 
 test("every page in the sitemap opens", async ({ request }) => {
