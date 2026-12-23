@@ -4,7 +4,11 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 
 import { SITE_URL } from "@/constant";
-import { docHref, findDoc, neighbours } from "@/lib/docs/pages";
+import { DOC_PAGES, docHref, findDoc, neighbours } from "@/lib/docs/pages";
+import { FEATURES, isAvailable } from "@/lib/features";
+import { getFeatures } from "@/lib/features-server";
+
+import { Callout } from "./prose";
 
 /** Title, description, canonical link and social cards for a docs page, from the page list. */
 export function docMetadata(slug: string): Metadata {
@@ -40,9 +44,15 @@ export function docMetadata(slug: string): Metadata {
  * A docs page: where you are, the title and one sentence on what it's for, the content, then
  * where to go next. Search engines also get it as structured data (an article in a trail).
  */
-export function DocPage({ slug, children }: { slug: string; children: React.ReactNode }) {
+export async function DocPage({ slug, children }: { slug: string; children: React.ReactNode }) {
   const page = findDoc(slug)!;
-  const { previous, next } = neighbours(slug);
+  const features = await getFeatures();
+  // A page whose feature is off says so instead of its content, and Next links skip it.
+  const open = isAvailable(features, page.feature);
+  const { previous, next } = neighbours(
+    slug,
+    DOC_PAGES.filter((p) => p.slug === slug || isAvailable(features, p.feature)),
+  );
   const url = `${SITE_URL}${docHref(slug)}`;
   const structured = [
     {
@@ -85,7 +95,14 @@ export function DocPage({ slug, children }: { slug: string; children: React.Reac
         </header>
       )}
 
-      {children}
+      {open ? (
+        children
+      ) : (
+        <Callout tone="note" title={`${FEATURES[page.feature!].name} isn't available yet`}>
+          <p>{FEATURES[page.feature!].unavailable}</p>
+          <p>This page comes back when it is.</p>
+        </Callout>
+      )}
 
       <nav aria-label="More docs" className="mt-16 grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
         {previous ? (

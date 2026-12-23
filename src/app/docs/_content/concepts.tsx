@@ -1,7 +1,9 @@
+import type * as React from "react";
 import { Code } from "@/components/docs/code";
 import { A, C, Callout, H2, List, P, Table } from "@/components/docs/prose";
 import { PUBLIC_API_BASE as BASE } from "@/constant";
 import { CHANGELOG } from "@/lib/docs/changelog";
+import { FeatureNote } from "@/components/docs/features";
 
 /** Facts on these pages come from backend-api: common/idempotency.interceptor.ts, common/pagination.ts, auth/rate-limiter.ts. */
 
@@ -245,11 +247,16 @@ def send(method, url, **kwargs):
   );
 }
 
-const IDS: [string, string][] = [
+const IDS: [string, React.ReactNode][] = [
   ["ord_", "An order"],
   ["quo_", "A quote"],
   ["stop_", "A stop on an order"],
-  ["off_", "A rider's offer on a bidding order"],
+  [
+    "off_",
+    <>
+      A rider&apos;s offer on a bidding order <FeatureNote feature="bidding" />
+    </>,
+  ],
   ["evt_", "An event"],
   ["we_", "A webhook endpoint"],
   ["whd_", "A webhook delivery"],

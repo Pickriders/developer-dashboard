@@ -3,6 +3,7 @@ import { Code } from "@/components/docs/code";
 import { A, C, Callout, H2, List, P, Table } from "@/components/docs/prose";
 import { guideRequest } from "@/lib/docs/guides";
 import { requestTabs } from "@/lib/docs/requests";
+import { FeatureNote } from "@/components/docs/features";
 
 /** A guide's request as curl, Node.js, Python and PHP, from the data CI checks (lib/docs/guides.ts). */
 function Req({ guide, name }: { guide: string; name: string }) {
@@ -125,7 +126,12 @@ export function QuotesGuide() {
             "What a fixed-price order costs you: the delivery fee plus the service charge.",
           ],
           [<C key="b">breakdown</C>, "The delivery fee (the rider's) and the service charge (ours)."],
-          [<C key="mm">min_price, max_price</C>, "The range riders can offer within, for bidding orders."],
+          [
+            <C key="mm">min_price, max_price</C>,
+            <>
+              The range riders can offer within, for bidding orders. <FeatureNote feature="bidding" />
+            </>,
+          ],
           [<C key="d">distance_m, duration_s</C>, "The route's length and roughly how long it takes."],
           [<C key="e">expires_at</C>, "When the price stops being held."],
         ]}

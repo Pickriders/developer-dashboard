@@ -1,9 +1,18 @@
+import type { DeveloperFeature } from "../features";
+
 /**
  * Every error code the Developer API answers with, as backend-api sends them (lower case). Each API
  * error links here by code (`doc_url`: /docs/errors#<code>), so a code is never removed from this
  * list, only added. Keep `meaning` and `fix` to a sentence each, in plain words.
  */
-export type ErrorEntry = { code: string; status: number; meaning: string; fix: string };
+export type ErrorEntry = {
+  code: string;
+  status: number;
+  meaning: string;
+  fix: string;
+  /** Only met with a feature behind a flag (bidding's offers): marked "not available yet" while it's off. */
+  feature?: DeveloperFeature;
+};
 export type ErrorGroup = { type: string; title: string; summary: string; codes: ErrorEntry[] };
 
 export const ERROR_GROUPS: ErrorGroup[] = [
@@ -80,6 +89,7 @@ export const ERROR_GROUPS: ErrorGroup[] = [
       },
       {
         code: "order_not_bidding",
+        feature: "bidding",
         status: 409,
         meaning: "The order takes a fixed price, not offers.",
         fix: "Offers only exist for orders created with pricing.mode bidding.",
@@ -92,6 +102,7 @@ export const ERROR_GROUPS: ErrorGroup[] = [
       },
       {
         code: "offer_not_open",
+        feature: "bidding",
         status: 409,
         meaning: "The offer was taken back, expired or already answered.",
         fix: "List the order's offers again and pick an open one.",
@@ -272,6 +283,7 @@ export const ERROR_GROUPS: ErrorGroup[] = [
       },
       {
         code: "offer_not_found",
+        feature: "bidding",
         status: 404,
         meaning: "The order has no offer with that id.",
         fix: "List the order's offers again.",
