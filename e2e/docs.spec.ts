@@ -42,9 +42,12 @@ test("a language picked once is used in every example, and remembered", async ({
 
 test("search finds pages by word or error code, from the keyboard", async ({ page }) => {
   await page.goto("/docs");
-  await page.keyboard.press("/");
   const dialog = page.getByRole("dialog", { name: "Search the docs" });
-  await expect(dialog).toHaveCount(1);
+  // The shortcut listener attaches on hydration: a key pressed before then does nothing, so press until it opens.
+  await expect(async () => {
+    if (!(await dialog.count())) await page.keyboard.press("/");
+    await expect(dialog).toHaveCount(1, { timeout: 1000 });
+  }).toPass();
   await expect(dialog.getByRole("combobox")).toBeFocused();
   await expect(dialog.getByText("Good places to start")).toBeVisible();
 
