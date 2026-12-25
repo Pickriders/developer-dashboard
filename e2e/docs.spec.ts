@@ -452,6 +452,34 @@ test("bidding, behind a feature flag that's off, is out of the guides and marked
   expect(sitemap).not.toContain("/docs/guides/bidding");
 });
 
+test("choosing how riders are priced: fixed is always there, bidding and auto follow their flag", async ({ page }) => {
+  // The mock API answers GET /dashboard/features as the backend does by default: { bidding: false }.
+  await page.goto("/docs/guides/rider-pricing");
+  const nav = page.getByRole("navigation", { name: "Docs" }).first();
+  await expect(nav.getByRole("link", { name: "Choosing how riders are priced" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const main = page.locator("main");
+  // The table keeps every mode, with the ones behind the flag marked.
+  const rows = main.locator("table").first().locator("tbody tr");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(0).getByText("Not available yet")).toHaveCount(0);
+  for (const i of [1, 2, 3]) await expect(rows.nth(i).getByText("Not available yet")).toBeVisible();
+  // Fixed is explained with its example; bidding and auto give way to a note.
+  await expect(page.getByRole("heading", { name: "Fixed price" })).toBeVisible();
+  await expect(page.getByText("Bidding and auto aren't available yet", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Auto" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your budget: max_amount" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What the order says" })).toBeVisible();
+});
+
+test("delivery types: merchant and category on a pickup", async ({ page }) => {
+  await page.goto("/docs/guides/delivery-types#merchant-and-category");
+  await expect(page.getByRole("heading", { name: "Who riders see: merchant and category" })).toBeVisible();
+  await expect(page.locator("main pre").filter({ hasText: "Mama Put Kitchen" }).first()).toContainText('"category"');
+});
+
 test("every page in the sitemap opens", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const paths = Array.from(sitemap.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g), (m) => m[1]);

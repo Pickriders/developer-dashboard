@@ -3,7 +3,7 @@ import { Code } from "@/components/docs/code";
 import { A, C, Callout, H2, H3, List, P, Table } from "@/components/docs/prose";
 import { guideRequest } from "@/lib/docs/guides";
 import { requestTabs } from "@/lib/docs/requests";
-import { FeatureNote } from "@/components/docs/features";
+import { FeatureNote, WhenAvailable } from "@/components/docs/features";
 
 /** A guide's request as curl, Node.js, Python and PHP, from the data CI checks (lib/docs/guides.ts). */
 function Req({ guide, name }: { guide: string; name: string }) {
@@ -212,6 +212,188 @@ export function QuotesGuide() {
   );
 }
 
+export function RiderPricingGuide() {
+  return (
+    <>
+      <P>
+        Each order says how its rider&apos;s fee is set, in <C>pricing.mode</C> on <C>POST /orders</C>. You choose per
+        order; there&apos;s no account setting. Send no <C>pricing</C> and the order is <strong>fixed price</strong>.
+      </P>
+      <Table
+        head={["Mode", "Riders", "Who picks the rider", "No offer in time"]}
+        rows={[
+          [
+            <C key="f">fixed</C>,
+            "Accept or decline the quoted price.",
+            "The first rider to accept.",
+            "Keeps looking for a rider.",
+          ],
+          [
+            <>
+              <C>bidding</C> <FeatureNote feature="bidding" />
+            </>,
+            "Offer an amount inside your range.",
+            <>
+              You: list the offers or listen for <C>order.offer.created</C>, then accept one.
+            </>,
+            "Waits for you, or you cancel.",
+          ],
+          [
+            <>
+              <C>auto</C>, strategy <C>lowest</C> <FeatureNote feature="bidding" />
+            </>,
+            "Offer an amount inside your range.",
+            <>
+              Pickriders: the lowest offer, once <C>after_s</C> is up.
+            </>,
+            "Goes out at the quoted price, like fixed.",
+          ],
+          [
+            <>
+              <C>auto</C>, strategy <C>first</C> <FeatureNote feature="bidding" />
+            </>,
+            "Offer an amount inside your range.",
+            "Pickriders: the first offer inside your range, at once.",
+            <>
+              After <C>after_s</C>, goes out at the quoted price, like fixed.
+            </>,
+          ],
+        ]}
+      />
+      <P>Not sure? Use fixed. It&apos;s the fastest way to a rider, and what Pickriders Store uses for food.</P>
+
+      <H2>Fixed price</H2>
+      <P>
+        The order costs the quote&apos;s <C>recommended_price</C>, and the first rider to accept it takes the order.
+        Leaving <C>pricing</C> out does the same; sending it just says so:
+      </P>
+      <Req guide="rider-pricing" name="fixed" />
+      <P>
+        A fixed-price order takes no other <C>pricing</C> fields: <C>max_amount</C> or <C>auto_accept</C> with it is a
+        400.
+      </P>
+
+      <WhenAvailable
+        feature="bidding"
+        fallback={
+          <Callout tone="note" title="Bidding and auto aren't available yet">
+            <p>
+              An order with <C>pricing.mode</C> <C>bidding</C> or <C>auto</C> is refused with a 400 (
+              <A href="/docs/errors#parameter_invalid">parameter_invalid</A>, <C>param</C> <C>pricing.mode</C>). Leave{" "}
+              <C>pricing</C> out, or send <C>{'{ "mode": "fixed" }'}</C>, for the quoted price. This guide shows how
+              they work once they&apos;re available.
+            </p>
+          </Callout>
+        }
+      >
+        <H2>Bidding</H2>
+        <P>
+          Riders offer their own price and you choose. Give the most you&apos;ll pay in all, <C>max_amount</C>:
+        </P>
+        <Req guide="rider-pricing" name="bidding" />
+        <P>
+          The <A href="/docs/guides/bidding">Bidding guide</A> shows how to see the offers and accept one.
+        </P>
+
+        <H2>Auto</H2>
+        <P>
+          Riders offer, and Pickriders accepts one for you. <C>auto_accept.strategy</C> says which:
+        </P>
+        <List>
+          <li>
+            <strong>
+              <C>first</C>
+            </strong>
+            : the first offer inside your range is accepted at once. The quickest way to a rider when you still want
+            riders to name their price.
+          </li>
+          <li>
+            <strong>
+              <C>lowest</C>
+            </strong>{" "}
+            (the default): offers collect for <C>after_s</C> seconds, then the lowest is accepted.
+          </li>
+        </List>
+        <Req guide="rider-pricing" name="auto first" />
+        <Req guide="rider-pricing" name="auto lowest" />
+        <P>
+          <C>auto_accept.after_s</C> is 60 seconds unless you say otherwise, from 15 to 3600. It counts from when riders
+          are first rung. With either strategy, an order that has no offer by then goes out at the quoted price, as a
+          fixed-price order. You still get <C>order.offer.created</C> for each offer; with <C>first</C>, it&apos;s
+          followed at once by <C>order.rider_assigned</C>.
+        </P>
+
+        <H2>Your budget: max_amount</H2>
+        <List>
+          <li>
+            Bidding and auto need <C>max_amount</C>: the most you pay in all (the rider&apos;s fee plus the service
+            charge), in kobo. Without it you get <em>max_amount is required for bidding and auto</em>.
+          </li>
+          <li>
+            It must be at least the quote&apos;s <C>recommended_price</C>. Riders can still offer less.
+          </li>
+          <li>
+            Your wallet holds <C>max_amount</C> until an offer is accepted. The rest goes back then.
+          </li>
+          <li>
+            <C>min_offer_percentage</C> (optional) stops riders offering less than that share of the quoted delivery
+            fee. It defaults to the service area&apos;s floor.
+          </li>
+        </List>
+
+        <H2>Good to know</H2>
+        <List>
+          <li>Scheduled orders always take the fixed price: riders are rung while nobody is there to pick an offer.</li>
+          <li>
+            The older way to ask for auto still works: <C>mode</C> <C>bidding</C> with <C>auto_accept_after_s</C> is
+            auto with strategy <C>lowest</C>, and the order reads as <C>auto</C>. Don&apos;t send both{" "}
+            <C>auto_accept.after_s</C> and <C>auto_accept_after_s</C>.
+          </li>
+          <li>
+            <C>auto_accept</C> is for mode <C>auto</C> only; with <C>bidding</C> it&apos;s a 400.
+          </li>
+        </List>
+      </WhenAvailable>
+
+      <H2>What the order says</H2>
+      <P>
+        Every order&apos;s <C>pricing</C> says which mode applied and why:
+      </P>
+      <Table
+        head={["Field", "What it is"]}
+        rows={[
+          [
+            <C key="m">mode</C>,
+            <>
+              <C>fixed</C>, <C>bidding</C> or <C>auto</C>. An auto order that found no offer in time becomes{" "}
+              <C>fixed</C>.
+            </>,
+          ],
+          [
+            <C key="s">strategy</C>,
+            <>
+              <C>lowest</C> or <C>first</C> for auto; <C>null</C> otherwise.
+            </>,
+          ],
+          [
+            <C key="o">source</C>,
+            <>
+              <C>order</C>: the pricing you sent. <C>platform</C>: you sent none, so it&apos;s fixed.
+            </>,
+          ],
+          [
+            <C key="x">max_amount, min_offer_percentage</C>,
+            <>
+              Bidding and auto: what you sent (<C>null</C> for fixed).
+            </>,
+          ],
+          [<C key="a">auto_accept_after_s</C>, <>Auto: the wait, in seconds.</>],
+        ]}
+      />
+    </>
+  );
+}
+
 export function DeliveryTypesGuide() {
   return (
     <>
@@ -245,6 +427,54 @@ export function DeliveryTypesGuide() {
       <P>Each drop-off gets its own confirmation code and tracking link.</P>
       <H2>Bulk, with errand pickups</H2>
       <Req guide="delivery-types" name="bulk" />
+      <H2 id="merchant-and-category">Who riders see: merchant and category</H2>
+      <P>
+        Riders see who an order is from before they accept it. Without anything extra, that&apos;s your account&apos;s
+        company name and logo. If you deliver for other businesses, like a food marketplace, name each one on its pickup
+        with <C>merchant</C>, and say what the order is with <C>category</C>:
+      </P>
+      <Req guide="delivery-types" name="merchant" />
+      <Table
+        head={["Field", "What it is"]}
+        rows={[
+          [
+            <C key="n">merchant.name</C>,
+            "Required in a merchant: the business, 1 to 80 characters. Riders read it as who the order is from.",
+          ],
+          [<C key="b">merchant.branch</C>, "Optional, up to 80 characters: which of its places, like Lekki Phase 1."],
+          [
+            <C key="l">merchant.logo_url</C>,
+            "Optional: an https link, at most 2,048 characters, to a PNG, JPEG, WebP or GIF of up to 1 MB.",
+          ],
+          [
+            <C key="c">category</C>,
+            <>
+              On the order: <C>food</C>, <C>grocery</C>, <C>pharmacy</C>, <C>parcel</C>, <C>documents</C>,{" "}
+              <C>laundry</C> or <C>other</C>. <C>parcel</C> unless you send another. Riders see it as &ldquo;New Food
+              order from Mama Put Kitchen&rdquo;.
+            </>,
+          ],
+        ]}
+      />
+      <List>
+        <li>
+          <C>merchant</C> goes on pickups only. On a drop-off it&apos;s a 400 naming the stop, like{" "}
+          <C>stops.1.merchant</C>: <em>merchant only goes on a pickup stop</em>.
+        </li>
+        <li>
+          Pickriders copies the logo once, when the order is made, and riders only ever load our copy, never your
+          server. A link we can&apos;t fetch, or that isn&apos;t one of those images, is a 400 on{" "}
+          <C>stops.0.merchant.logo_url</C> saying why. Never send an embedded <C>data:</C> image.
+        </li>
+        <li>
+          Each pickup&apos;s <C>merchant</C> comes back on the order: what you sent, with <C>logo_url</C> pointing at
+          our copy, or your account&apos;s name and logo. It&apos;s <C>null</C> on drop-offs. The tracking page says
+          &ldquo;Your order from Mama Put Kitchen&rdquo;.
+        </li>
+        <li>
+          The pickup&apos;s <C>contact</C> is still who the rider calls: the merchant is who they collect for.
+        </li>
+      </List>
     </>
   );
 }
@@ -290,7 +520,13 @@ export function BiddingGuide() {
       <Table
         head={["pricing field", "What it does"]}
         rows={[
-          [<C key="m">mode</C>, <>fixed (the default) or bidding.</>],
+          [
+            <C key="m">mode</C>,
+            <>
+              bidding. (fixed is the default; auto picks an offer for you. See{" "}
+              <A href="/docs/guides/rider-pricing">Choosing how riders are priced</A>.)
+            </>,
+          ],
           [
             <C key="x">max_amount</C>,
             "Required for bidding: the most you'll pay in all, in kobo. Your wallet holds it until you accept an offer.",
@@ -298,7 +534,10 @@ export function BiddingGuide() {
           [<C key="p">min_offer_percentage</C>, "Riders can't offer less than this share of the quoted delivery fee."],
           [
             <C key="a">auto_accept_after_s</C>,
-            "After this many seconds the lowest offer is accepted for you; with none, the order goes out at the quoted price.",
+            <>
+              The older way to ask for <C>auto</C> with strategy <C>lowest</C>: after this many seconds the lowest offer
+              is accepted for you. Leave it out to choose yourself.
+            </>,
           ],
         ]}
       />

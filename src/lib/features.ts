@@ -18,7 +18,7 @@ export const FEATURES: Record<DeveloperFeature, { name: string; unavailable: str
   bidding: {
     name: "Bidding",
     unavailable:
-      "Bidding isn't available yet: an order with pricing.mode bidding is refused. Orders take the quoted price.",
+      "Bidding isn't available yet: an order with pricing.mode bidding or auto is refused. Orders take the quoted price (mode fixed).",
   },
 };
 
