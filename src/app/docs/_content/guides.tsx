@@ -346,8 +346,8 @@ export function RiderPricingGuide() {
           <li>Scheduled orders always take the fixed price: riders are rung while nobody is there to pick an offer.</li>
           <li>
             The older way to ask for auto still works: <C>mode</C> <C>bidding</C> with <C>auto_accept_after_s</C> is
-            auto with strategy <C>lowest</C>, and the order reads as <C>auto</C>. Don&apos;t send both{" "}
-            <C>auto_accept.after_s</C> and <C>auto_accept_after_s</C>.
+            auto with strategy <C>lowest</C>, and the order reads as <C>auto</C>. With <C>mode</C> <C>auto</C>,{" "}
+            <C>auto_accept_after_s</C> is the same wait as <C>auto_accept.after_s</C>: send one or the other, not both.
           </li>
           <li>
             <C>auto_accept</C> is for mode <C>auto</C> only; with <C>bidding</C> it&apos;s a 400.
@@ -387,7 +387,13 @@ export function RiderPricingGuide() {
               Bidding and auto: what you sent (<C>null</C> for fixed).
             </>,
           ],
-          [<C key="a">auto_accept_after_s</C>, <>Auto: the wait, in seconds.</>],
+          [
+            <C key="a">auto_accept_after_s</C>,
+            <>
+              Auto: the wait, in seconds, before auto picks. You set it with <C>auto_accept.after_s</C>; 60 when you
+              send none. <C>null</C> otherwise.
+            </>,
+          ],
         ]}
       />
     </>
@@ -441,7 +447,10 @@ export function DeliveryTypesGuide() {
             <C key="n">merchant.name</C>,
             "Required in a merchant: the business, 1 to 80 characters. Riders read it as who the order is from.",
           ],
-          [<C key="b">merchant.branch</C>, "Optional, up to 80 characters: which of its places, like Lekki Phase 1."],
+          [
+            <C key="b">merchant.branch</C>,
+            "Optional, up to 80 characters: which of its places, like Lekki Phase 1. Empty reads as none.",
+          ],
           [
             <C key="l">merchant.logo_url</C>,
             "Optional: an https link, at most 2,048 characters, to a PNG, JPEG, WebP or GIF of up to 1 MB.",
@@ -459,12 +468,14 @@ export function DeliveryTypesGuide() {
       <List>
         <li>
           <C>merchant</C> goes on pickups only. On a drop-off it&apos;s a 400 naming the stop, like{" "}
-          <C>stops.1.merchant</C>: <em>merchant only goes on a pickup stop</em>.
+          <C>stops.1.merchant</C>:{" "}
+          <em>A merchant only goes on a pickup stop. Move it to the pickup (stops.0), or leave it out.</em>
         </li>
         <li>
-          Pickriders copies the logo once, when the order is made, and riders only ever load our copy, never your
-          server. A link we can&apos;t fetch, or that isn&apos;t one of those images, is a 400 on{" "}
-          <C>stops.0.merchant.logo_url</C> saying why. Never send an embedded <C>data:</C> image.
+          Pickriders copies the logo once, when the order is made (not when you quote), and riders only ever load our
+          copy, never your server. A link we can&apos;t fetch, or that isn&apos;t one of those images, fails the order:
+          a 400 on <C>stops.0.merchant.logo_url</C> saying why, or on <C>quote_id</C> when the order is made from a
+          quote. Never send an embedded <C>data:</C> image.
         </li>
         <li>
           Each pickup&apos;s <C>merchant</C> comes back on the order: what you sent, with <C>logo_url</C> pointing at

@@ -1566,7 +1566,14 @@ function makeQuote(t, body, live) {
   // As backend-api: every drop-off has a contact, and a batch pickup; a single or bulk pickup may be an errand.
   stops.forEach((s, i) => {
     if (s.merchant && roles[i] !== "pickup")
-      throw new ApiError(400, "parameter_invalid", "merchant only goes on a pickup stop", `stops.${i}.merchant`);
+      throw new ApiError(
+        400,
+        "parameter_invalid",
+        `A merchant only goes on a pickup stop. Move it to ${
+          type === "bulk" ? "the pickup it belongs to" : "the pickup (stops.0)"
+        }, or leave it out.`,
+        `stops.${i}.merchant`,
+      );
     if (!s.contact && (roles[i] === "dropoff" || type === "batch"))
       throw new ApiError(
         400,
