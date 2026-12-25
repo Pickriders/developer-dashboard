@@ -1,6 +1,7 @@
 import { ERROR_CODES } from "./errors";
 import { EVENT_DOCS, eventSlug } from "./events";
 import { referenceGroups } from "./openapi";
+import type { DeveloperFeature } from "../features";
 
 /** The food delivery tutorial's parts, in order (their content is in docs/_content/tutorial.tsx). */
 const TUTORIAL_PAGES: DocPage[] = [
@@ -69,6 +70,8 @@ export type DocPage = {
   hidden?: boolean;
   /** Words people search with that aren't in the title or description. */
   keywords: string[];
+  /** A feature behind a flag: while it's off the page leaves the sidebar, search, sitemap and Next links. */
+  feature?: DeveloperFeature;
 };
 
 export const DOC_PAGES: DocPage[] = [
@@ -193,9 +196,42 @@ export const DOC_PAGES: DocPage[] = [
   {
     slug: "guides/quotes-and-pricing",
     title: "Quotes and pricing",
-    description: "What a quote holds, how long, and how its price becomes your order's.",
+    description: "What a quote holds, how long, how its price is worked out, and how it becomes your order's.",
     section: "Guides",
-    keywords: ["quote", "price", "recommended_price", "service area", "expires", "fee"],
+    keywords: [
+      "quote",
+      "price",
+      "recommended_price",
+      "service area",
+      "expires",
+      "fee",
+      "how prices are calculated",
+      "pricing formula",
+      "per km",
+      "fuel",
+      "minimum",
+      "service charge",
+    ],
+  },
+  {
+    slug: "guides/rider-pricing",
+    title: "Choosing how riders are priced",
+    description: "Fixed price, bidding or auto: who sets the rider's fee on each order, and how to ask for one.",
+    section: "Guides",
+    keywords: [
+      "pricing mode",
+      "pricing.mode",
+      "fixed price",
+      "fixed",
+      "bidding",
+      "auto",
+      "auto_accept",
+      "strategy",
+      "first offer",
+      "lowest offer",
+      "max_amount",
+      "budget",
+    ],
   },
   {
     slug: "guides/delivery-types",
@@ -217,6 +253,7 @@ export const DOC_PAGES: DocPage[] = [
     description: "Let riders offer their price, then accept the one you want.",
     section: "Guides",
     keywords: ["bidding", "offers", "accept", "max_amount", "auto accept"],
+    feature: "bidding",
   },
   {
     slug: "guides/tracking-and-proof",
@@ -352,6 +389,7 @@ export const DOC_PAGES: DocPage[] = [
     section: "Reference",
     keywords: [e.type, e.kind, "event", "webhook"],
     hidden: true,
+    ...(e.feature && { feature: e.feature }),
   })),
   {
     slug: "changelog",
@@ -377,9 +415,11 @@ export const docHref = (slug: string) => (slug ? `/docs/${slug}` : "/docs");
 export const findDoc = (slug: string) => DOC_PAGES.find((p) => p.slug === slug);
 
 /** The page after this one, for the "Next" link at the bottom. */
-export function neighbours(slug: string) {
-  const i = DOC_PAGES.findIndex((p) => p.slug === slug);
-  return { previous: DOC_PAGES[i - 1] ?? null, next: DOC_PAGES[i + 1] ?? null };
+/** The pages before and after `slug` in reading order, among `pages` (those available, say). */
+export function neighbours(slug: string, pages: DocPage[] = DOC_PAGES) {
+  const i = pages.findIndex((p) => p.slug === slug);
+  if (i === -1) return { previous: null, next: null };
+  return { previous: pages[i - 1] ?? null, next: pages[i + 1] ?? null };
 }
 
 /**

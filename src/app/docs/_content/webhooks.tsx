@@ -1,12 +1,24 @@
+import type * as React from "react";
 import { Code } from "@/components/docs/code";
 import { A, C, Callout, H2, List, P, Table } from "@/components/docs/prose";
+import { FeatureNote } from "@/components/docs/features";
 
 /** Every event type, as backend-api's WEBHOOK_EVENT_TYPES lists them. */
-const EVENTS: [string, string][] = [
+const EVENTS: [string, React.ReactNode][] = [
   ["order.created", "You created an order."],
   ["order.searching", "We're looking for a rider."],
-  ["order.offer.created", "A rider made an offer (bidding orders)."],
-  ["order.offer.expired", "An offer ran out before you answered."],
+  [
+    "order.offer.created",
+    <>
+      A rider made an offer (bidding orders). <FeatureNote feature="bidding" />
+    </>,
+  ],
+  [
+    "order.offer.expired",
+    <>
+      An offer ran out before you answered. <FeatureNote feature="bidding" />
+    </>,
+  ],
   ["order.rider_assigned", "A rider took the order."],
   ["order.rider_changed", "A different rider took over."],
   ["order.picked_up", "The rider has the parcel."],

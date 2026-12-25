@@ -44,6 +44,34 @@ export const GUIDE_REQUESTS: Record<string, GuideRequest[]> = {
     { name: "order", method: "POST", path: "/orders", body: { quote_id: "{{quote.id}}" } },
   ],
 
+  "rider-pricing": [
+    { name: "fixed", method: "POST", path: "/orders", body: { ...SINGLE, pricing: { mode: "fixed" } } },
+    {
+      name: "bidding",
+      method: "POST",
+      path: "/orders",
+      body: { ...SINGLE, pricing: { mode: "bidding", max_amount: 600000 } },
+    },
+    {
+      name: "auto first",
+      method: "POST",
+      path: "/orders",
+      body: {
+        ...SINGLE,
+        pricing: { mode: "auto", max_amount: 600000, auto_accept: { strategy: "first", after_s: 90 } },
+      },
+    },
+    {
+      name: "auto lowest",
+      method: "POST",
+      path: "/orders",
+      body: {
+        ...SINGLE,
+        pricing: { mode: "auto", max_amount: 600000, auto_accept: { strategy: "lowest", after_s: 120 } },
+      },
+    },
+  ],
+
   "delivery-types": [
     { name: "single", method: "POST", path: "/quotes", body: SINGLE },
     {
@@ -75,6 +103,29 @@ export const GUIDE_REQUESTS: Record<string, GuideRequest[]> = {
         ],
       },
     },
+    {
+      name: "merchant",
+      method: "POST",
+      path: "/orders",
+      body: {
+        type: "single",
+        service_area: "NG-LA",
+        category: "food",
+        stops: [
+          {
+            ...LEKKI,
+            contact: BOLA,
+            instructions: "Order #981, 2 plates",
+            merchant: {
+              name: "Mama Put Kitchen",
+              logo_url: "https://cdn.example.com/mama-put-kitchen.png",
+              branch: "Lekki Phase 1",
+            },
+          },
+          { ...IKOYI, contact: CHIDI },
+        ],
+      },
+    },
   ],
 
   scheduling: [
@@ -100,7 +151,7 @@ export const GUIDE_REQUESTS: Record<string, GuideRequest[]> = {
       method: "POST",
       path: "/orders",
       capture: "order",
-      body: { ...SINGLE, pricing: { mode: "bidding", max_amount: 600000, auto_accept_after_s: 180 } },
+      body: { ...SINGLE, pricing: { mode: "bidding", max_amount: 600000 } },
     },
     { name: "offers", method: "GET", path: "/orders/{{order.id}}/offers" },
     {

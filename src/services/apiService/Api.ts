@@ -14,6 +14,8 @@ import {
   AcceptOrRejectOrderOfferData,
   AcceptRejectLocationUpdateRequestDto,
   AcceptRejectOfferRequestDto,
+  AcceptStaffInvitationData,
+  AcceptStaffInvitationRequestDto,
   AchievementsSummaryData,
   AchievementsSummaryParams,
   AcknowledgeAchievementData,
@@ -40,17 +42,23 @@ import {
   AdminAssignHandoffRiderRequestDto,
   AdminBulkReviewHandoffsData,
   AdminBulkReviewHandoffsRequestDto,
+  AdminCancelEmailChangeData,
   AdminCancelHandoffData,
   AdminCancelHandoffRequestDto,
   AdminCancelOrderData,
   AdminCancelOrderRequestDto,
+  AdminCancelPhoneChangeData,
   AdminChangeMyPasswordData,
   AdminClaimAlertData,
   AdminConfigData,
+  AdminConfirmEmailChangeData,
+  AdminConfirmPhoneChangeData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
+  AdminCreateStaffInvitationsData,
   AdminCreateTeamData,
   AdminCreateUserData,
+  AdminCreateUserRequestDto,
   AdminDeleteAnnouncementData,
   AdminDropHandoffRiderData,
   AdminDropHandoffRiderRequestDto,
@@ -66,6 +74,7 @@ import {
   AdminGetHandoffData,
   AdminGetMessageData,
   AdminGetMyProfileData,
+  AdminGetOwnProfileData,
   AdminGetRiderAchievementsData,
   AdminGetRiderDeliveryMapData,
   AdminGetRiderDeliveryMapParams,
@@ -77,6 +86,7 @@ import {
   AdminGetRiderInsightsProfileParams,
   AdminGetRiderRankData,
   AdminGetRiderRankParams,
+  AdminGetStaffMemberData,
   AdminGetTransactionsData,
   AdminGetTransactionsParams,
   AdminGetUserWalletsData,
@@ -103,6 +113,7 @@ import {
   AdminListDevelopersData,
   AdminListDevelopersParams,
   AdminListEmailTemplatesData,
+  AdminListFeatureFlagsData,
   AdminListHandoffsData,
   AdminListHandoffsParams,
   AdminListMessagesData,
@@ -111,6 +122,10 @@ import {
   AdminListOrderMessagesData,
   AdminListRiderReleasesData,
   AdminListSessionsData,
+  AdminListStaffData,
+  AdminListStaffInvitationsData,
+  AdminListStaffInvitationsParams,
+  AdminListStaffParams,
   AdminListTeamsData,
   AdminListTeamsParams,
   AdminLockoutStatusData,
@@ -135,7 +150,10 @@ import {
   AdminRefreshRequestDto,
   AdminRefreshSessionData,
   AdminRejectDeveloperLiveData,
+  AdminRemoveStaffData,
   AdminRemoveUserPhotoData,
+  AdminResendStaffInvitationData,
+  AdminResetStaffMfaData,
   AdminResolveAlertData,
   AdminResolveAlertRequestDto,
   AdminRestoreDeveloperTeamData,
@@ -144,6 +162,9 @@ import {
   AdminRevokeDeveloperKeyData,
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
+  AdminRevokeStaffInvitationData,
+  AdminRiderMonthlyStatsData,
+  AdminRiderMonthlyStatsParams,
   AdminSecurityConfirmData,
   AdminSecurityConfirmRedirectData,
   AdminSecurityConfirmRedirectParams,
@@ -151,10 +172,16 @@ import {
   AdminSendTestEmailsData,
   AdminSetEmailTemplateEnabledData,
   AdminSetWithdrawalRestrictionData,
+  AdminSignOutStaffData,
+  AdminStaffActivityData,
+  AdminStaffRolesData,
+  AdminStaffSummaryData,
+  AdminStartEmailChangeData,
   AdminStartHandoffData,
   AdminStartHandoffRequestDto,
   AdminStartHandoffSearchData,
   AdminStartHandoffSearchRequestDto,
+  AdminStartPhoneChangeData,
   AdminSuspendDeveloperLiveData,
   AdminSuspendDeveloperTeamData,
   AdminTestAlertEmailRequestDto,
@@ -163,14 +190,20 @@ import {
   AdminUpdateAnnouncementData,
   AdminUpdateAnnouncementStatusData,
   AdminUpdateDeveloperIncidentData,
+  AdminUpdateFeatureFlagData,
   AdminUpdateMyAddressesData,
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
+  AdminUpdateOwnNameData,
   AdminUpdateSettlementAccountData,
+  AdminUpdateStaffInvitationData,
+  AdminUpdateStaffRolesData,
+  AdminUpdateStaffStatusData,
   AdminUpdateUserVehicleData,
   AdminVerifyDriversLicenseData,
   AnalyticsData,
   AnalyticsParams,
+  AnswerStoreInterestData,
   ApplyOrderCouponData,
   ApproveDriversLicenseSubmissionData,
   AssignData,
@@ -205,6 +238,7 @@ import {
   CompleteLocationRequestDto,
   CompleteOrderData,
   CompleteOrderLocationData,
+  ConfirmAdminContactChangeRequestDto,
   ConfirmExternalPaymentByReferenceData,
   ConfirmExternalPaymentByReferenceParams,
   CouponsSummaryData,
@@ -231,6 +265,7 @@ import {
   CreateOrderPaymentLinkData,
   CreateSingleOrderData,
   CreateSingleOrderDto,
+  CreateStaffInvitationRequestDto,
   CreateTeamData,
   CreateTeamRequestDto,
   CreateTemplateData,
@@ -242,11 +277,14 @@ import {
   CreateWalletData,
   CreateWebOrderDto,
   CreditPlatformWalletData,
+  CreditPlatformWalletRequestDto,
   CustomersData,
   CustomersOverviewData,
   CustomersOverviewParams,
   CustomersParams,
   DeactivateCouponData,
+  DeclineStaffInvitationData,
+  DeclineStaffInvitationRequestDto,
   DeleteUserAccountData,
   DeleteUserVehicleData,
   DeleteVehicleData,
@@ -256,6 +294,7 @@ import {
   EraseUserRequestDto,
   EstimateBroadcastData,
   EventData,
+  FeatureFlagKey,
   FeedbackData,
   FeedbackDto,
   FindAllData,
@@ -353,6 +392,7 @@ import {
   GetQuoteData,
   GetReviewsData,
   GetReviewsParams,
+  GetRiderFleetEarningsSummaryData,
   GetRiderLocationsData,
   GetRiderOrderData,
   GetRiderOrderStatisticsData,
@@ -362,6 +402,8 @@ import {
   GetRiderReviewsData,
   GetRiderReviewsParams,
   GetRidersLeaderboardData,
+  GetStoreDispatchBonusData,
+  GetStoreFleetPayData,
   GetTransactionData,
   GetTransactionSummaryData,
   GetTransactionSummaryParams,
@@ -451,9 +493,11 @@ import {
   PayOrderRequestDto,
   PayRiderTripData,
   PayRiderTripRequestDto,
+  PayWebOrderRequestDto,
   PeakHoursData,
   PeakHoursParams,
   PreviewEmailTemplateRequestDto,
+  PreviewStaffInvitationData,
   ProviderFeeRowsData,
   ProviderFeeRowsParams,
   ProviderFeesData,
@@ -539,12 +583,20 @@ import {
   SetEmailTemplateEnabledRequestDto,
   SetPinData,
   SetWithdrawalPinDto,
+  StaffInvitationTokenRequestDto,
+  StartAdminEmailChangeRequestDto,
+  StartAdminPhoneChangeRequestDto,
   StartOrderData,
   StartOrderLocationData,
+  StoreInterestOutcomeData,
+  StoreInterestOutcomeRequestDto,
+  StoreInterestRequestDto,
   SubmitDriversLicenseData,
   SubmitDriversLicenseRequestDto,
   SuspendBusinessUserData,
   SuspendVehicleData,
+  TestOrdersData,
+  TestOrdersParams,
   ToggleOnlinePresenceData,
   TokenRequestDto,
   TopRidersData,
@@ -561,6 +613,7 @@ import {
   UnlocksParams,
   UnsuspendBusinessUserData,
   UpdateAddressesRequestDto,
+  UpdateAdminNameRequestDto,
   UpdateAdminPreferencesData,
   UpdateAdminPreferencesRequestDto,
   UpdateAnnouncementRequestDto,
@@ -580,6 +633,7 @@ import {
   UpdateDriversLicenseData,
   UpdateEmailData,
   UpdateEmailRequestDto,
+  UpdateFeatureFlagRequestDto,
   UpdateGroupData,
   UpdateGroupRequestDto,
   UpdateGroupUsersRequestDto,
@@ -605,6 +659,9 @@ import {
   UpdateSettlementAccountData,
   UpdateSettlementAccountRequestDto,
   UpdateSettlementData,
+  UpdateStaffInvitationRequestDto,
+  UpdateStaffRolesRequestDto,
+  UpdateStaffStatusRequestDto,
   UpdateStateDto,
   UpdateStatusData,
   UpdateUserAddressesData,
@@ -900,6 +957,24 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   overview = (query: OverviewParams, params: RequestParams = {}) =>
     this.request<OverviewData, any>({
       path: `/api/v1/admins/stats/overview`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/stats
+   * @name TestOrders
+   * @request GET:/api/v1/admins/stats/test-orders
+   * @secure
+   * @response `200` `TestOrdersData`
+   */
+  testOrders = (query: TestOrdersParams, params: RequestParams = {}) =>
+    this.request<TestOrdersData, any>({
+      path: `/api/v1/admins/stats/test-orders`,
       method: "GET",
       query: query,
       secure: true,
@@ -1475,6 +1550,25 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   ) =>
     this.request<AdminGetRiderInsightsProfileData, any>({
       path: `/api/v1/admins/riders/${riderId}/insights/profile`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/riders/stats
+   * @name AdminRiderMonthlyStats
+   * @summary A month's top 5 riders (Lagos time), optionally in one state: fastest (median pickup to delivery), most km, most deliveries and most reliable
+   * @request GET:/api/v1/admins/riders/stats/monthly
+   * @secure
+   * @response `200` `AdminRiderMonthlyStatsData`
+   */
+  adminRiderMonthlyStats = (query: AdminRiderMonthlyStatsParams, params: RequestParams = {}) =>
+    this.request<AdminRiderMonthlyStatsData, any>({
+      path: `/api/v1/admins/riders/stats/monthly`,
       method: "GET",
       query: query,
       secure: true,
@@ -2474,6 +2568,24 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    * No description
    *
    * @tags users
+   * @name GetRiderFleetEarningsSummary
+   * @summary Rider: own-riders (store fleet) earnings, held until each store's payout time, in sub-units
+   * @request GET:/api/v1/users/rider/fleet-earnings/summary
+   * @secure
+   * @response `200` `GetRiderFleetEarningsSummaryData`
+   */
+  getRiderFleetEarningsSummary = (params: RequestParams = {}) =>
+    this.request<GetRiderFleetEarningsSummaryData, any>({
+      path: `/api/v1/users/rider/fleet-earnings/summary`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags users
    * @name GetUserTransaction
    * @request GET:/api/v1/users/me/transactions/{transactionId}
    * @secure
@@ -2697,7 +2809,7 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    * @request POST:/api/v1/admins/users
    * @response `201` `AdminCreateUserData`
    */
-  adminCreateUser = (data: CreateUserRequestDto, params: RequestParams = {}) =>
+  adminCreateUser = (data: AdminCreateUserRequestDto, params: RequestParams = {}) =>
     this.request<AdminCreateUserData, any>({
       path: `/api/v1/admins/users`,
       method: "POST",
@@ -3140,6 +3252,164 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   /**
    * No description
    *
+   * @tags admins/profile
+   * @name AdminGetOwnProfile
+   * @summary Your own name, email and phone, with any change waiting for its code
+   * @request GET:/api/v1/admins/profile
+   * @secure
+   * @response `200` `AdminGetOwnProfileData`
+   */
+  adminGetOwnProfile = (params: RequestParams = {}) =>
+    this.request<AdminGetOwnProfileData, any>({
+      path: `/api/v1/admins/profile`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminUpdateOwnName
+   * @summary Change your own first and last name
+   * @request PATCH:/api/v1/admins/profile/name
+   * @secure
+   * @response `200` `AdminUpdateOwnNameData`
+   */
+  adminUpdateOwnName = (data: UpdateAdminNameRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateOwnNameData, any>({
+      path: `/api/v1/admins/profile/name`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminStartEmailChange
+   * @summary Start changing your email: your password, then a code sent to the new address
+   * @request POST:/api/v1/admins/profile/email
+   * @secure
+   * @response `200` `AdminStartEmailChangeData`
+   * @response `201` `AdminContactChangeStartedResponseDto`
+   */
+  adminStartEmailChange = (data: StartAdminEmailChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminStartEmailChangeData, any>({
+      path: `/api/v1/admins/profile/email`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminCancelEmailChange
+   * @summary Drop an email change that is waiting for its code
+   * @request DELETE:/api/v1/admins/profile/email
+   * @secure
+   * @response `200` `AdminCancelEmailChangeData`
+   */
+  adminCancelEmailChange = (params: RequestParams = {}) =>
+    this.request<AdminCancelEmailChangeData, any>({
+      path: `/api/v1/admins/profile/email`,
+      method: "DELETE",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminConfirmEmailChange
+   * @summary Finish changing your email with the code sent to the new address
+   * @request POST:/api/v1/admins/profile/email/confirm
+   * @secure
+   * @response `200` `AdminConfirmEmailChangeData`
+   * @response `201` `AdminProfileResponseDto`
+   */
+  adminConfirmEmailChange = (data: ConfirmAdminContactChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminConfirmEmailChangeData, any>({
+      path: `/api/v1/admins/profile/email/confirm`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminStartPhoneChange
+   * @summary Start changing your phone: your password, then a code texted to the new number
+   * @request POST:/api/v1/admins/profile/phone
+   * @secure
+   * @response `200` `AdminStartPhoneChangeData`
+   * @response `201` `AdminContactChangeStartedResponseDto`
+   */
+  adminStartPhoneChange = (data: StartAdminPhoneChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminStartPhoneChangeData, any>({
+      path: `/api/v1/admins/profile/phone`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminCancelPhoneChange
+   * @summary Drop a phone change that is waiting for its code
+   * @request DELETE:/api/v1/admins/profile/phone
+   * @secure
+   * @response `200` `AdminCancelPhoneChangeData`
+   */
+  adminCancelPhoneChange = (params: RequestParams = {}) =>
+    this.request<AdminCancelPhoneChangeData, any>({
+      path: `/api/v1/admins/profile/phone`,
+      method: "DELETE",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminConfirmPhoneChange
+   * @summary Finish changing your phone with the code texted to the new number
+   * @request POST:/api/v1/admins/profile/phone/confirm
+   * @secure
+   * @response `200` `AdminConfirmPhoneChangeData`
+   * @response `201` `AdminProfileResponseDto`
+   */
+  adminConfirmPhoneChange = (data: ConfirmAdminContactChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminConfirmPhoneChangeData, any>({
+      path: `/api/v1/admins/profile/phone/confirm`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
    * @tags wallets
    * @name CreateWallet
    * @request POST:/api/v1/wallets
@@ -3157,19 +3427,23 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       ...params,
     });
   /**
-   * No description
+   * @description Storefront service only: credits the Pickriders platform wallet with a settled storefront order's commission. Needs the storefront's service login AND the shared dispatch secret, so no ordinary signed-in user can move platform money.
    *
    * @tags wallets
    * @name CreditPlatformWallet
+   * @summary Storefront service only: credit the platform wallet with a commission, in kobo
    * @request POST:/api/v1/wallets/credit-platform
    * @secure
    * @response `201` `CreditPlatformWalletData`
    */
-  creditPlatformWallet = (params: RequestParams = {}) =>
+  creditPlatformWallet = (data: CreditPlatformWalletRequestDto, params: RequestParams = {}) =>
     this.request<CreditPlatformWalletData, any>({
       path: `/api/v1/wallets/credit-platform`,
       method: "POST",
+      body: data,
       secure: true,
+      type: ContentType.Json,
+      format: "json",
       ...params,
     });
   /**
@@ -4684,9 +4958,11 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    *
    * @tags orders
    * @name CreateBulkOrder
+   * @summary Create a bulk order: several pickups, one drop-off. With channel VENDOR_STOREFRONT (Pickriders services only, x-dispatch-secret required) it is a multi-store run of 2 to 3 stores, each pickup carrying an optional externalRef and vendorId; the response lists pickups[] as { locationId, externalRef?, vendorId? }
    * @request POST:/api/v1/orders/bulk
    * @secure
-   * @response `201` `CreateBulkOrderData`
+   * @response `200` `CreateBulkOrderData`
+   * @response `201` `Order`
    */
   createBulkOrder = (data: CreateBulkOrderDto, params: RequestParams = {}) =>
     this.request<CreateBulkOrderData, any>({
@@ -4810,6 +5086,42 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       body: data,
       secure: true,
       type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags orders
+   * @name GetStoreDispatchBonus
+   * @summary Storefront service only: an order's dispatch bonus (split, paid or not) and its region's switch and cap
+   * @request GET:/api/v1/orders/{orderId}/dispatch-bonus
+   * @secure
+   * @response `200` `GetStoreDispatchBonusData`
+   */
+  getStoreDispatchBonus = (orderId: string, params: RequestParams = {}) =>
+    this.request<GetStoreDispatchBonusData, any>({
+      path: `/api/v1/orders/${orderId}/dispatch-bonus`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags orders
+   * @name GetStoreFleetPay
+   * @summary Storefront service only: an order's own-riders payout (applied, to whom, how much, pending, released or blocked)
+   * @request GET:/api/v1/orders/{orderId}/fleet-pay
+   * @secure
+   * @response `200` `GetStoreFleetPayData`
+   */
+  getStoreFleetPay = (orderId: string, params: RequestParams = {}) =>
+    this.request<GetStoreFleetPayData, any>({
+      path: `/api/v1/orders/${orderId}/fleet-pay`,
+      method: "GET",
+      secure: true,
       format: "json",
       ...params,
     });
@@ -6366,6 +6678,46 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   /**
    * No description
    *
+   * @tags orders
+   * @name AnswerStoreInterest
+   * @summary Rider: answer "Want to be a regular rider for {store}?" on a store order you delivered (storeInvite on the order), within 7 days. One answer per store per 30 days; a repeat is a no-op. A yes goes to the store
+   * @request POST:/api/v1/orders/{orderId}/store-interest
+   * @secure
+   * @response `200` `AnswerStoreInterestData`
+   */
+  answerStoreInterest = (orderId: string, data: StoreInterestRequestDto, params: RequestParams = {}) =>
+    this.request<AnswerStoreInterestData, any>({
+      path: `/api/v1/orders/${orderId}/store-interest`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags orders
+   * @name StoreInterestOutcome
+   * @summary Storefront service only: what the store did with a rider's yes (added, or listed until they qualify). Sends the rider one push per outcome
+   * @request POST:/api/v1/orders/{orderId}/store-interest/outcome
+   * @secure
+   * @response `200` `StoreInterestOutcomeData`
+   */
+  storeInterestOutcome = (orderId: string, data: StoreInterestOutcomeRequestDto, params: RequestParams = {}) =>
+    this.request<StoreInterestOutcomeData, any>({
+      path: `/api/v1/orders/${orderId}/store-interest/outcome`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
    * @tags live-activities
    * @name RegisterLiveActivityToken
    * @summary Register the push token of an order's Lock Screen card
@@ -7261,6 +7613,44 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   /**
    * No description
    *
+   * @tags admins/feature-flags
+   * @name AdminListFeatureFlags
+   * @summary Every feature flag and whether it is on
+   * @request GET:/api/v1/admins/feature-flags
+   * @secure
+   * @response `200` `AdminListFeatureFlagsData`
+   */
+  adminListFeatureFlags = (params: RequestParams = {}) =>
+    this.request<AdminListFeatureFlagsData, any>({
+      path: `/api/v1/admins/feature-flags`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/feature-flags
+   * @name AdminUpdateFeatureFlag
+   * @summary Turn a feature on or off. Step-up: needs a recent MFA check or an X-MFA-Code header
+   * @request PATCH:/api/v1/admins/feature-flags/{key}
+   * @secure
+   * @response `200` `AdminUpdateFeatureFlagData`
+   */
+  adminUpdateFeatureFlag = (key: FeatureFlagKey, data: UpdateFeatureFlagRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateFeatureFlagData, any>({
+      path: `/api/v1/admins/feature-flags/${key}`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
    * @tags delivery-price
    * @name Quote
    * @request POST:/api/v1/delivery-price/quote
@@ -7468,10 +7858,12 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    * @request POST:/api/v1/web-orders/{token}/pay
    * @response `201` `PayData`
    */
-  pay = (token: string, params: RequestParams = {}) =>
+  pay = (token: string, data: PayWebOrderRequestDto, params: RequestParams = {}) =>
     this.request<PayData, any>({
       path: `/api/v1/web-orders/${token}/pay`,
       method: "POST",
+      body: data,
+      type: ContentType.Json,
       ...params,
     });
   /**
@@ -7900,6 +8292,325 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       body: data,
       secure: true,
       type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Newest first. Open ones by default, expired included (resend those).
+   *
+   * @tags admins/staff-invitations
+   * @name AdminListStaffInvitations
+   * @request GET:/api/v1/admins/staff-invitations
+   * @secure
+   * @response `200` `AdminListStaffInvitationsData`
+   */
+  adminListStaffInvitations = (query: AdminListStaffInvitationsParams, params: RequestParams = {}) =>
+    this.request<AdminListStaffInvitationsData, any>({
+      path: `/api/v1/admins/staff-invitations`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Emails each address a link valid for 7 days. Addresses that can't be invited come back in `skipped`.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminCreateStaffInvitations
+   * @request POST:/api/v1/admins/staff-invitations
+   * @secure
+   * @response `200` `AdminCreateStaffInvitationsData`
+   * @response `201` `CreateStaffInvitationsResponseDto`
+   */
+  adminCreateStaffInvitations = (data: CreateStaffInvitationRequestDto, params: RequestParams = {}) =>
+    this.request<AdminCreateStaffInvitationsData, any>({
+      path: `/api/v1/admins/staff-invitations`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Changes an open invitation's roles or note; its link keeps working.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminUpdateStaffInvitation
+   * @request PATCH:/api/v1/admins/staff-invitations/{invitationId}
+   * @secure
+   * @response `200` `AdminUpdateStaffInvitationData`
+   */
+  adminUpdateStaffInvitation = (
+    invitationId: string,
+    data: UpdateStaffInvitationRequestDto,
+    params: RequestParams = {},
+  ) =>
+    this.request<AdminUpdateStaffInvitationData, any>({
+      path: `/api/v1/admins/staff-invitations/${invitationId}`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Withdraws an open invitation; its link stops working.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminRevokeStaffInvitation
+   * @request DELETE:/api/v1/admins/staff-invitations/{invitationId}
+   * @secure
+   * @response `200` `AdminRevokeStaffInvitationData`
+   */
+  adminRevokeStaffInvitation = (invitationId: string, params: RequestParams = {}) =>
+    this.request<AdminRevokeStaffInvitationData, any>({
+      path: `/api/v1/admins/staff-invitations/${invitationId}`,
+      method: "DELETE",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description A fresh link and another 7 days; the previous link stops working. At most once a minute.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminResendStaffInvitation
+   * @request POST:/api/v1/admins/staff-invitations/{invitationId}/resend
+   * @secure
+   * @response `200` `AdminResendStaffInvitationData`
+   */
+  adminResendStaffInvitation = (invitationId: string, params: RequestParams = {}) =>
+    this.request<AdminResendStaffInvitationData, any>({
+      path: `/api/v1/admins/staff-invitations/${invitationId}/resend`,
+      method: "POST",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Roles, inviter, and what accepting needs. 404 unknown, 410 accepted, declined, withdrawn or expired.
+   *
+   * @tags staff-invitations
+   * @name PreviewStaffInvitation
+   * @request POST:/api/v1/staff-invitations/preview
+   * @response `200` `PreviewStaffInvitationData`
+   */
+  previewStaffInvitation = (data: StaffInvitationTokenRequestDto, params: RequestParams = {}) =>
+    this.request<PreviewStaffInvitationData, any>({
+      path: `/api/v1/staff-invitations/preview`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description An existing account just accepts; a new person sends their name and a password.
+   *
+   * @tags staff-invitations
+   * @name AcceptStaffInvitation
+   * @request POST:/api/v1/staff-invitations/accept
+   * @response `200` `AcceptStaffInvitationData`
+   */
+  acceptStaffInvitation = (data: AcceptStaffInvitationRequestDto, params: RequestParams = {}) =>
+    this.request<AcceptStaffInvitationData, any>({
+      path: `/api/v1/staff-invitations/accept`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description No account needed: the link itself is the proof. A reason is optional.
+   *
+   * @tags staff-invitations
+   * @name DeclineStaffInvitation
+   * @request POST:/api/v1/staff-invitations/decline
+   * @response `204` `DeclineStaffInvitationData`
+   */
+  declineStaffInvitation = (data: DeclineStaffInvitationRequestDto, params: RequestParams = {}) =>
+    this.request<DeclineStaffInvitationData, any>({
+      path: `/api/v1/staff-invitations/decline`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      ...params,
+    });
+  /**
+   * @description The staff roles and what each opens up, with what the signed-in admin may grant.
+   *
+   * @tags admins/staff
+   * @name AdminStaffRoles
+   * @request GET:/api/v1/admins/staff/roles
+   * @secure
+   * @response `200` `AdminStaffRolesData`
+   */
+  adminStaffRoles = (params: RequestParams = {}) =>
+    this.request<AdminStaffRolesData, any>({
+      path: `/api/v1/admins/staff/roles`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Head counts for the team page: members, suspended, without MFA, by role, and open invitations.
+   *
+   * @tags admins/staff
+   * @name AdminStaffSummary
+   * @request GET:/api/v1/admins/staff/summary
+   * @secure
+   * @response `200` `AdminStaffSummaryData`
+   */
+  adminStaffSummary = (params: RequestParams = {}) =>
+    this.request<AdminStaffSummaryData, any>({
+      path: `/api/v1/admins/staff/summary`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/staff
+   * @name AdminListStaff
+   * @request GET:/api/v1/admins/staff
+   * @secure
+   * @response `200` `AdminListStaffData`
+   */
+  adminListStaff = (query: AdminListStaffParams, params: RequestParams = {}) =>
+    this.request<AdminListStaffData, any>({
+      path: `/api/v1/admins/staff`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/staff
+   * @name AdminGetStaffMember
+   * @request GET:/api/v1/admins/staff/{userId}
+   * @secure
+   * @response `200` `AdminGetStaffMemberData`
+   */
+  adminGetStaffMember = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminGetStaffMemberData, any>({
+      path: `/api/v1/admins/staff/${userId}`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Takes every staff role away and signs them out. Their Pickriders account stays.
+   *
+   * @tags admins/staff
+   * @name AdminRemoveStaff
+   * @request DELETE:/api/v1/admins/staff/{userId}
+   * @secure
+   * @response `204` `AdminRemoveStaffData`
+   */
+  adminRemoveStaff = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminRemoveStaffData, any>({
+      path: `/api/v1/admins/staff/${userId}`,
+      method: "DELETE",
+      secure: true,
+      ...params,
+    });
+  /**
+   * @description What they changed, and what was changed about them, newest first.
+   *
+   * @tags admins/staff
+   * @name AdminStaffActivity
+   * @request GET:/api/v1/admins/staff/{userId}/activity
+   * @secure
+   * @response `200` `AdminStaffActivityData`
+   */
+  adminStaffActivity = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminStaffActivityData, any>({
+      path: `/api/v1/admins/staff/${userId}/activity`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Replaces their staff roles (at least one). USER and any non-staff roles stay.
+   *
+   * @tags admins/staff
+   * @name AdminUpdateStaffRoles
+   * @request PATCH:/api/v1/admins/staff/{userId}/roles
+   * @secure
+   * @response `200` `AdminUpdateStaffRolesData`
+   */
+  adminUpdateStaffRoles = (userId: string, data: UpdateStaffRolesRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateStaffRolesData, any>({
+      path: `/api/v1/admins/staff/${userId}/roles`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Suspends (and signs out) or reactivates a team member.
+   *
+   * @tags admins/staff
+   * @name AdminUpdateStaffStatus
+   * @request PATCH:/api/v1/admins/staff/{userId}/status
+   * @secure
+   * @response `200` `AdminUpdateStaffStatusData`
+   */
+  adminUpdateStaffStatus = (userId: string, data: UpdateStaffStatusRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateStaffStatusData, any>({
+      path: `/api/v1/admins/staff/${userId}/status`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Ends every admin console session they have open.
+   *
+   * @tags admins/staff
+   * @name AdminSignOutStaff
+   * @request POST:/api/v1/admins/staff/{userId}/sign-out
+   * @secure
+   * @response `200` `AdminSignOutStaffData`
+   */
+  adminSignOutStaff = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminSignOutStaffData, any>({
+      path: `/api/v1/admins/staff/${userId}/sign-out`,
+      method: "POST",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Clears their authenticator and signs them out; they set up a new one when they next sign in.
+   *
+   * @tags admins/staff
+   * @name AdminResetStaffMfa
+   * @request POST:/api/v1/admins/staff/{userId}/reset-mfa
+   * @secure
+   * @response `200` `AdminResetStaffMfaData`
+   */
+  adminResetStaffMfa = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminResetStaffMfaData, any>({
+      path: `/api/v1/admins/staff/${userId}/reset-mfa`,
+      method: "POST",
+      secure: true,
       format: "json",
       ...params,
     });

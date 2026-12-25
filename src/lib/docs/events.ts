@@ -1,3 +1,4 @@
+import type { DeveloperFeature } from "../features";
 import { exampleFor, type OpenApi, type Schema, SPEC } from "./openapi";
 
 /**
@@ -17,6 +18,8 @@ export type EventDoc = {
   status?: string;
   /** Extra fields beside data.object, as the API sends them for this type. */
   extras?: ("stop_id" | "offer" | "transaction" | "threshold")[];
+  /** Sent only for a feature behind a flag (bidding's offers): marked "not available yet" while it's off. */
+  feature?: DeveloperFeature;
 };
 
 export const EVENT_DOCS: EventDoc[] = [
@@ -36,6 +39,7 @@ export const EVENT_DOCS: EventDoc[] = [
   },
   {
     type: "order.offer.created",
+    feature: "bidding",
     kind: "order",
     status: "searching",
     extras: ["offer"],
@@ -44,6 +48,7 @@ export const EVENT_DOCS: EventDoc[] = [
   },
   {
     type: "order.offer.expired",
+    feature: "bidding",
     kind: "order",
     status: "searching",
     extras: ["offer"],

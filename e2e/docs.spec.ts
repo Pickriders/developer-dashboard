@@ -42,9 +42,12 @@ test("a language picked once is used in every example, and remembered", async ({
 
 test("search finds pages by word or error code, from the keyboard", async ({ page }) => {
   await page.goto("/docs");
-  await page.keyboard.press("/");
   const dialog = page.getByRole("dialog", { name: "Search the docs" });
-  await expect(dialog).toHaveCount(1);
+  // The shortcut listener attaches on hydration: a key pressed before then does nothing, so press until it opens.
+  await expect(async () => {
+    if (!(await dialog.count())) await page.keyboard.press("/");
+    await expect(dialog).toHaveCount(1, { timeout: 1000 });
+  }).toPass();
   await expect(dialog.getByRole("combobox")).toBeFocused();
   await expect(dialog.getByText("Good places to start")).toBeVisible();
 
@@ -407,10 +410,10 @@ test("events: every type has its page and example, reached from webhooks", async
 });
 
 test("guides have their own section, each with examples in four languages", async ({ page }) => {
-  await page.goto("/docs/guides/bidding");
+  await page.goto("/docs/guides/scheduling");
   const nav = page.getByRole("navigation", { name: "Docs" }).first();
   await expect(nav.getByText("Guides", { exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Bidding" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Scheduling" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("tablist", { name: "Language" }).first().getByRole("tab")).toHaveText([
     "curl",
     "Node.js",
@@ -419,6 +422,62 @@ test("guides have their own section, each with examples in four languages", asyn
   ]);
   // Event pages are searchable, but kept out of the sidebar.
   await expect(nav.getByRole("link", { name: "order.delivered" })).toHaveCount(0);
+});
+
+test("bidding, behind a feature flag that's off, is out of the guides and marked where it's mentioned", async ({
+  page,
+  request,
+}) => {
+  // The mock API answers GET /dashboard/features as the backend does by default: { bidding: false }.
+  await page.goto("/docs/guides/bidding");
+  const nav = page.getByRole("navigation", { name: "Docs" }).first();
+  await expect(nav.getByText("Guides", { exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Bidding" })).toHaveCount(0);
+  await expect(page.getByText("Bidding isn't available yet", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ask for offers" })).toHaveCount(0);
+
+  // The guide before it links past it.
+  await page.goto("/docs/guides/scheduling");
+  await expect(page.locator("main").getByRole("link", { name: /Bidding/ })).toHaveCount(0);
+
+  // Its events are still listed, marked.
+  await page.goto("/docs/events");
+  const offer = page.locator("main li").filter({ hasText: "order.offer.created" });
+  await expect(offer.getByText("Not available yet")).toBeVisible();
+  await expect(
+    page.locator("main li").filter({ hasText: "order.delivered" }).getByText("Not available yet"),
+  ).toHaveCount(0);
+
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain("/docs/guides/bidding");
+});
+
+test("choosing how riders are priced: fixed is always there, bidding and auto follow their flag", async ({ page }) => {
+  // The mock API answers GET /dashboard/features as the backend does by default: { bidding: false }.
+  await page.goto("/docs/guides/rider-pricing");
+  const nav = page.getByRole("navigation", { name: "Docs" }).first();
+  await expect(nav.getByRole("link", { name: "Choosing how riders are priced" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const main = page.locator("main");
+  // The table keeps every mode, with the ones behind the flag marked.
+  const rows = main.locator("table").first().locator("tbody tr");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(0).getByText("Not available yet")).toHaveCount(0);
+  for (const i of [1, 2, 3]) await expect(rows.nth(i).getByText("Not available yet")).toBeVisible();
+  // Fixed is explained with its example; bidding and auto give way to a note.
+  await expect(page.getByRole("heading", { name: "Fixed price" })).toBeVisible();
+  await expect(page.getByText("Bidding and auto aren't available yet", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Auto" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your budget: max_amount" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What the order says" })).toBeVisible();
+});
+
+test("delivery types: merchant and category on a pickup", async ({ page }) => {
+  await page.goto("/docs/guides/delivery-types#merchant-and-category");
+  await expect(page.getByRole("heading", { name: "Who riders see: merchant and category" })).toBeVisible();
+  await expect(page.locator("main pre").filter({ hasText: "Mama Put Kitchen" }).first()).toContainText('"category"');
 });
 
 test("every page in the sitemap opens", async ({ request }) => {

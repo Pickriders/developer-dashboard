@@ -1,4 +1,5 @@
 import { Code } from "@/components/docs/code";
+import { FeatureNote } from "@/components/docs/features";
 import { C, H2, P } from "@/components/docs/prose";
 import { ERROR_GROUPS } from "@/lib/docs/errors";
 
@@ -57,6 +58,7 @@ export function Errors() {
                   <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-muted">
                     {e.status}
                   </span>
+                  {e.feature && <FeatureNote feature={e.feature} />}
                 </dt>
                 <dd className="mt-1 text-[0.98rem] leading-7 text-fg">
                   {e.meaning.replace(/`/g, "")} <span className="text-fg-muted">{e.fix.replace(/`/g, "")}</span>

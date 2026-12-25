@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { DocPage, docMetadata } from "@/components/docs/doc-page";
+import { FeatureNote } from "@/components/docs/features";
 import { A, C, P } from "@/components/docs/prose";
 import { EVENT_DOCS, eventSlug } from "@/lib/docs/events";
 
@@ -34,7 +35,10 @@ export default function EventsPage() {
                   href={`/docs/events/${eventSlug(e.type)}`}
                   className="focus-ring flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-surface-subtle sm:flex-row sm:items-center sm:gap-4"
                 >
-                  <span className="font-mono text-[13px] font-bold text-fg-heading sm:w-56 sm:shrink-0">{e.type}</span>
+                  <span className="font-mono text-[13px] font-bold text-fg-heading sm:w-56 sm:shrink-0">
+                    {e.type}
+                    {e.feature && <FeatureNote feature={e.feature} />}
+                  </span>
                   <span className="text-[0.95rem] leading-6 text-fg-muted">{e.when}</span>
                 </Link>
               </li>

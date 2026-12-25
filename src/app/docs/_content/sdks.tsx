@@ -1,6 +1,7 @@
 import { Code } from "@/components/docs/code";
 import { A, C, Callout, H2, H3, List, NextCard, P, Table } from "@/components/docs/prose";
 import { Snippet } from "@/components/docs/snippet";
+import { FeatureNote } from "@/components/docs/features";
 
 /** The SDK's own pages (/docs/sdks/*). Every example is a file in docs-snippets/, type-checked in CI. */
 
@@ -644,7 +645,12 @@ const pickriders = new Pickriders(); // or new Pickriders("sk_test_...", options
           ],
           [<C key="t">orders.tracking(order)</C>, "Where the rider is, and each stop's ETA."],
           [<C key="e">orders.events(order)</C>, "Every event about it."],
-          [<C key="o">orders.offers.list / accept / decline</C>, "Rider offers on a bidding order."],
+          [
+            <C key="o">orders.offers.list / accept / decline</C>,
+            <>
+              Rider offers on a bidding order. <FeatureNote feature="bidding" />
+            </>,
+          ],
           [<C key="tr">orders.track(order, {"{ poll }"})</C>, "A tracker that follows it to the end (below)."],
         ]}
       />

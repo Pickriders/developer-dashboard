@@ -281,12 +281,32 @@ export interface State {
     nextPickupRadiusKm?: number;
     /** @default 3 */
     nextFinishWithinKm?: number;
+    /** @default false */
+    sameStoreStackingEnabled?: boolean;
+    stackingDays?: number[];
     /** @default 0.6 */
     dispatchRatingWeight?: number;
     /** @default 0 */
     dispatchMinRating?: number;
     /** @default 5 */
     dispatchMinRatingReviews?: number;
+    /** @default true */
+    dispatchBonusEnabled?: boolean;
+    /** @default 300000 */
+    dispatchBonusMaxAmount?: number;
+    /** @default false */
+    pickupBonusEnabled?: boolean;
+    /**
+     * @format date-time
+     * @default null
+     */
+    pickupBonusUntil?: string;
+    /** @default 2 */
+    pickupBonusFreeKm?: number;
+    /** @default 20000 */
+    pickupBonusPerKm?: number;
+    /** @default 80000 */
+    pickupBonusMax?: number;
   };
   _id: string;
   /** @format date-time */
@@ -571,6 +591,16 @@ export interface StateConfigDto {
    */
   nextFinishWithinKm?: number;
   /**
+   * Order stacking, SAME_STORE ("same store"): master switch. A rider holding an order from a store branch may take more orders from it until they have collected everything there (orders tagged with a store only)
+   * @default false
+   */
+  sameStoreStackingEnabled?: boolean;
+  /**
+   * Order stacking: the days the stacking modes apply, 0 = Sunday ... 6 = Saturday (Lagos time). Empty means every day. Other days a rider holds one order at a time (maxActiveOrders)
+   * @example [0]
+   */
+  stackingDays?: number[];
+  /**
    * Rider rating, SCORING strategy: how much a rating moves the score (score = distance + recentOrders * 0.5 - (rating - 4.0) * weight). 0 turns the rating term off
    * @min 0
    * @max 5
@@ -591,6 +621,49 @@ export interface StateConfigDto {
    * @default 5
    */
   dispatchMinRatingReviews?: number;
+  /**
+   * Dispatch bonus: whether a store admin (or staff) may add a bonus to an order before ringing riders again
+   * @default true
+   */
+  dispatchBonusEnabled?: boolean;
+  /**
+   * Dispatch bonus: the most bonus (sub-units) one order may carry in total, whoever funds it
+   * @min 0
+   * @max 5000000
+   * @default 300000
+   */
+  dispatchBonusMaxAmount?: number;
+  /**
+   * Pickup bonus: whether riders rung one at a time (or in waves) are offered a bonus for a long ride to the pickup
+   * @default false
+   */
+  pickupBonusEnabled?: boolean;
+  /**
+   * Pickup bonus: switched off automatically after this time. null = no end
+   * @format date-time
+   */
+  pickupBonusUntil?: string | null;
+  /**
+   * Pickup bonus: the first km from the rider to the pickup that earn nothing
+   * @min 0
+   * @max 50
+   * @default 2
+   */
+  pickupBonusFreeKm?: number;
+  /**
+   * Pickup bonus: sub-units per started km beyond the free km
+   * @min 0
+   * @max 1000000
+   * @default 20000
+   */
+  pickupBonusPerKm?: number;
+  /**
+   * Pickup bonus: the most one rider may be offered (sub-units)
+   * @min 0
+   * @max 5000000
+   * @default 80000
+   */
+  pickupBonusMax?: number;
 }
 
 export interface UpdateStateDto {
@@ -663,6 +736,13 @@ export interface OverviewResponseDto {
   vehicles: object;
   wallets: object;
   transactions: object;
+  live: object;
+}
+
+export interface TestOrdersOverviewResponseDto {
+  range: RangeDto;
+  current: OrderWindowDto;
+  previous: OrderWindowDto;
   live: object;
 }
 
@@ -870,7 +950,9 @@ export interface ProviderFeeRowDto {
     | "PLATFORM_TRANSFER"
     | "TEST_FUNDING"
     | "HANDOFF_BONUS"
-    | "HANDOFF_COMPENSATION";
+    | "HANDOFF_COMPENSATION"
+    | "DISPATCH_BONUS"
+    | "PICKUP_BONUS";
   /** What Paystack took */
   fee: number;
   /** The payment or transfer amount; null if not found */
@@ -1026,6 +1108,37 @@ export enum EntityType {
   BUSINESS = "BUSINESS",
 }
 
+export enum FleetPayStatus {
+  Pending = "pending",
+  Released = "released",
+}
+
+export interface TransactionFleetPay {
+  status: FleetPayStatus;
+  /**
+   * When the earning is released into the wallet
+   * @format date-time
+   */
+  releaseAt: string;
+  /**
+   * When it was released
+   * @format date-time
+   */
+  releasedAt?: string;
+  /**
+   * First time the release was blocked (the wallet is suspended or disabled); it stays held until then
+   * @format date-time
+   */
+  blockedAt?: string;
+  /** Blocked release attempts so far */
+  blockedAttempts?: number;
+  /**
+   * A blocked release is tried again from this time
+   * @format date-time
+   */
+  nextAttemptAt?: string;
+}
+
 export interface Transaction {
   entityId: string;
   walletId?: string;
@@ -1058,11 +1171,14 @@ export interface Transaction {
     | "PLATFORM_TRANSFER"
     | "TEST_FUNDING"
     | "HANDOFF_BONUS"
-    | "HANDOFF_COMPENSATION";
+    | "HANDOFF_COMPENSATION"
+    | "DISPATCH_BONUS"
+    | "PICKUP_BONUS";
   status: "PROCESSING" | "FAILED" | "SUCCESS" | "CANCELLED";
   /** @default {} */
   metadata?: object;
   teamId?: string;
+  fleetPay?: TransactionFleetPay;
   /** @default true */
   livemode?: boolean;
   _id: string;
@@ -1114,11 +1230,14 @@ export interface AdminTransactionResponseDto {
     | "PLATFORM_TRANSFER"
     | "TEST_FUNDING"
     | "HANDOFF_BONUS"
-    | "HANDOFF_COMPENSATION";
+    | "HANDOFF_COMPENSATION"
+    | "DISPATCH_BONUS"
+    | "PICKUP_BONUS";
   status: "PROCESSING" | "FAILED" | "SUCCESS" | "CANCELLED";
   /** @default {} */
   metadata?: object;
   teamId?: string;
+  fleetPay?: TransactionFleetPay;
   /** @default true */
   livemode?: boolean;
   _id: string;
@@ -1193,6 +1312,10 @@ export interface EarningsSummaryDto {
   charges: number;
   /** Referral bonuses credited in the window, sub-units */
   referralBonus: number;
+  /** Dispatch bonuses paid on deliveries in the window (no commission), sub-units; included in gross and net */
+  dispatchBonus: number;
+  /** Pickup bonuses paid on deliveries in the window (no commission), sub-units; included in gross and net */
+  pickupBonus: number;
   /** Paid deliveries in the window */
   deliveries: number;
   /** net / deliveries, sub-units */
@@ -1456,6 +1579,79 @@ export interface RiderAdminInsightsResponseDto {
   locationChanges: RiderLocationChangesDto;
   withdrawals: RiderWithdrawalsDto;
   lifetime: RiderLifetimeDto;
+}
+
+export interface RiderStatsStateDto {
+  code: string;
+  name: string;
+}
+
+export interface RiderMonthlyStatEntryDto {
+  /** 1 to 5 */
+  rank: number;
+  riderId: string;
+  /** "Chidi O.": first name and last initial */
+  name: string;
+  /** Photo URL, when the rider has one */
+  photo?: string;
+  /** Deliveries completed in the month */
+  deliveries: number;
+  /** Delivered distance in the month, km, one decimal */
+  distanceKm: number;
+  /** Deliveries with a pickup-to-delivery time (handed-off ones are left out) */
+  timedDeliveries: number;
+  /** Median minutes from pickup to delivery, one decimal; null without a timed delivery */
+  medianMins: number | null;
+  /** % of orders taken that were delivered, one decimal */
+  completionRate: number;
+  /** Orders the rider cancelled (created in the month) */
+  cancellations: number;
+  /** Counted "Can't make it" releases in the month */
+  releases: number;
+  /** Counted handoffs in the month */
+  handoffs: number;
+  /** Average rating given in the month, or null */
+  rating: number | null;
+  /** Ratings given in the month */
+  ratingCount: number;
+}
+
+export interface RiderMonthlyStatsResponseDto {
+  /** @example "2026-11" */
+  month: string;
+  /**
+   * First instant of the month, Lagos time
+   * @format date-time
+   */
+  from: string;
+  /**
+   * First instant of the next month, Lagos time (exclusive)
+   * @format date-time
+   */
+  to: string;
+  /** False for the current month: the numbers still move */
+  complete: boolean;
+  /** The state ranked, or null for every state */
+  stateCode: string | null;
+  /** The bar for Fastest and Most reliable */
+  minDeliveries: number;
+  /** Riders with a delivery in the month (in the state) */
+  ridersRanked: number;
+  /** Every state, for the picker */
+  states: RiderStatsStateDto[];
+  /** Lowest median pickup-to-delivery time */
+  fastest: RiderMonthlyStatEntryDto[];
+  /** Most delivered distance */
+  mostKm: RiderMonthlyStatEntryDto[];
+  /** Most deliveries */
+  mostDeliveries: RiderMonthlyStatEntryDto[];
+  /** Highest completion rate, then fewest cancellations and releases, then rating */
+  mostReliable: RiderMonthlyStatEntryDto[];
+  /**
+   * When these numbers were worked out (cached for a few minutes)
+   * @format date-time
+   */
+  generatedAt: string;
 }
 
 export enum InsightsRangePreset {
@@ -2237,6 +2433,9 @@ export interface User {
   driversLicenseDoc?: string;
   /** @default "PENDING" */
   driversLicenseVerified: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
+  /** @format date-time */
+  driversLicenseVerifiedAt?: string;
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicenseVerifiedComment?: string;
   /** @default "USER" */
   accessType: "USER" | "ADMIN";
@@ -2491,6 +2690,9 @@ export interface UserProfileResponseDto {
   driversLicenseDoc?: string;
   /** @default "PENDING" */
   driversLicenseVerified: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
+  /** @format date-time */
+  driversLicenseVerifiedAt?: string;
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicenseVerifiedComment?: string;
   /** @default "USER" */
   accessType: "USER" | "ADMIN";
@@ -2827,6 +3029,18 @@ export interface TransactionSummaryResponseDto {
   total: number;
 }
 
+export interface FleetEarningsSummaryResponseDto {
+  /** Held fleet earnings not yet in the wallet (sub-units) */
+  pending: number;
+  /** Fleet earnings released into the wallet since Monday 00:00 Lagos time (sub-units) */
+  releasedThisWeek: number;
+  /**
+   * When the next held earning is released, null when none
+   * @format date-time
+   */
+  nextReleaseAt: string | null;
+}
+
 export interface ErasureStatusResponseDto {
   message: string;
   /**
@@ -2938,6 +3152,10 @@ export interface OrderLocation {
   isOrigin: boolean;
   /** @default false */
   isDestination: boolean;
+  /** Storefront multi-store run: the store's own order id for this pickup (the caller's reference) */
+  externalRef?: string;
+  /** Storefront multi-store run: the store's Pickriders user id */
+  vendorId?: string;
   locationChangeLocked?: boolean;
   _id: string;
   /** @format date-time */
@@ -3125,10 +3343,158 @@ export interface HandoffViewDto {
   needsSupport?: boolean;
 }
 
+export interface OrderStoreInvite {
+  /** The store's name, for "Want to be a regular rider for {storeName}?" */
+  storeName: string;
+  /** Always true when present */
+  askable: true;
+  /**
+   * Until when the rider can answer (7 days after the delivery)
+   * @format date-time
+   */
+  answerBy: string;
+}
+
+export interface OrderPickupRef {
+  /** The pickup stop id (journey callbacks name it as locationId) */
+  locationId: string;
+  /** The externalRef sent for this pickup */
+  externalRef?: string;
+  /** The vendorId sent for this pickup */
+  vendorId?: string;
+}
+
+/**
+ * Who pays this raise of the bonus (the step above the current bonus). Default PLATFORM
+ * @default "PLATFORM"
+ */
+export enum DispatchBonusFunder {
+  PLATFORM = "PLATFORM",
+  STORE = "STORE",
+}
+
+export interface DispatchBonusChange {
+  /** The bonus total after this raise (sub-units) */
+  amount: number;
+  /** How much this raise added (sub-units) */
+  delta: number;
+  /** Who pays this raise of the bonus (the step above the current bonus). Default PLATFORM */
+  fundedBy: DispatchBonusFunder;
+  /** The account that made the change (the store service account, or staff) */
+  by: string;
+  /** Who added it, as the caller named them */
+  byName?: string;
+  /** @format date-time */
+  at: string;
+}
+
+export interface OrderDispatchBonus {
+  /** The bonus total (sub-units) */
+  amount: number;
+  /** The part Pickriders pays (sub-units) */
+  platformAmount: number;
+  /** The part the store pays (sub-units), recovered by the storefront */
+  storeAmount: number;
+  /** Who pays this raise of the bonus (the step above the current bonus). Default PLATFORM */
+  fundedBy: DispatchBonusFunder;
+  history: DispatchBonusChange[];
+  /**
+   * When the bonus was paid to the rider (once, on completion)
+   * @format date-time
+   */
+  paidAt?: string;
+  /** The rider who was paid it */
+  paidRiderId?: string;
+}
+
+export enum FleetReleaseMode {
+  DAILY = "DAILY",
+  WEEKLY = "WEEKLY",
+}
+
+export interface FleetRelease {
+  mode: FleetReleaseMode;
+  /**
+   * Lagos time, HH:mm (24h)
+   * @example "21:00"
+   */
+  timeLocal: string;
+  /** WEEKLY only: 0 = Sunday ... 6 = Saturday */
+  weekday?: number | null;
+}
+
+export interface OrderFleetSettlement {
+  /** True when the fleet split paid the rider (held until releaseAt) */
+  applied: boolean;
+  /** The rider who completed the order */
+  riderId: string;
+  /** @format date-time */
+  releaseAt?: string | null;
+  /** @format date-time */
+  releasedAt?: string | null;
+  /** The held ORDER_EARNING transaction */
+  transactionId?: string;
+  /** Why the split did not apply; null when it did */
+  reason?: "handoff" | "not_fleet_rider" | "address_changed" | null;
+  /** @format date-time */
+  at: string;
+}
+
+export interface OrderFleetTerms {
+  riderIds: string[];
+  /** The customer's delivery fee (sub-units) */
+  baseAmount: number;
+  riderPercent: number;
+  storePercent: number;
+  platformPercent: number;
+  /** round(baseAmount * riderPercent / 100) */
+  riderAmount: number;
+  /** round(baseAmount * storePercent / 100) */
+  storeAmount: number;
+  /** baseAmount - riderAmount - storeAmount */
+  platformAmount: number;
+  release: FleetRelease;
+  /** The store backend's order id, for logs */
+  storeRef?: string;
+  /** @format date-time */
+  setAt: string;
+  settlement?: OrderFleetSettlement;
+}
+
+export interface OrderPickupBonus {
+  riderId: string;
+  /** Sub-units */
+  amount: number;
+  /** Rider to pickup at accept (km) */
+  distanceKm: number;
+  /** @format date-time */
+  at: string;
+  /** @format date-time */
+  paidAt?: string;
+}
+
+export interface RiderFleetPayView {
+  /** True until the earning is released into the wallet */
+  pending: boolean;
+  /** @example "Paid out daily at 9:00 PM" */
+  releaseLabel: string;
+  /**
+   * When this earning is released, once delivered
+   * @format date-time
+   */
+  releaseAt?: string | null;
+  /**
+   * When it was released into the wallet
+   * @format date-time
+   */
+  releasedAt?: string | null;
+}
+
 /** Stacking: the mode that let the rider take this order on top of others. Unset when they held other orders but simply had room under maxActiveOrders */
 export enum OrderStackMode {
   ON_THE_WAY = "ON_THE_WAY",
   NEXT_NEARBY = "NEXT_NEARBY",
+  SAME_STORE = "SAME_STORE",
 }
 
 export interface OrderStackPosition {
@@ -3249,6 +3615,8 @@ export interface Order {
   callbackUrl?: string;
   dispatchState?: object;
   /** @format date-time */
+  lastRefundAt?: string;
+  /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
   tripPayAmount?: number;
@@ -3270,6 +3638,26 @@ export interface Order {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
+  /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
+  dispatchBonus?: OrderDispatchBonus;
+  /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
+  bonusAmount?: number;
+  /** Rider view of an order with a dispatch bonus: the agreed price without it (negotiatedAmount - bonusAmount). Never stored */
+  baseAmount?: number;
+  /** Staff only: the store's own-riders terms snapshotted at ring time. Absent from every other view */
+  fleetTerms?: OrderFleetTerms;
+  /** Staff only: the pickup bonus the accepted rider is owed. Absent from every other view */
+  pickupBonus?: OrderPickupBonus;
+  /** Rider view only: your pickup bonus (sub-units) for riding to the pickup, already included in negotiatedAmount. Never stored */
+  pickupBonusAmount?: number;
+  /** Rider view only: present when you are paid on the store's own-riders terms (held until the store's payout time). negotiatedAmount is then your pay. Never stored */
+  fleetPay?: RiderFleetPayView;
   /** Stacking: the orders the rider was already carrying when this order was assigned to them */
   stackedWithOrderIds?: string[];
   /**
@@ -3316,6 +3704,38 @@ export interface SubmitDriversLicenseRequestDto {
   licenseNumber: string;
   licenseDocument?: string;
   businessId?: string;
+}
+
+export enum AdminCreatableRoles {
+  USER = "USER",
+  PLATFORM_RIDER = "PLATFORM_RIDER",
+  DEVELOPER = "DEVELOPER",
+  ADMIN = "ADMIN",
+  PLATFORM_ADMIN = "PLATFORM_ADMIN",
+  SUPER_ADMIN = "SUPER_ADMIN",
+  PLATFORM_FINANCE = "PLATFORM_FINANCE",
+  PLATFORM_MANAGER = "PLATFORM_MANAGER",
+  PLATFORM_OPERATION = "PLATFORM_OPERATION",
+}
+
+export interface AdminCreateUserRequestDto {
+  /** @minLength 3 */
+  firstname: string;
+  /** @minLength 3 */
+  lastname: string;
+  email: string;
+  phone: string;
+  /** @minLength 3 */
+  password: string;
+  country: CountryDto;
+  photo?: string;
+  businessId?: string;
+  gender?: Gender;
+  referralCode?: string;
+  /** @default false */
+  isVendor?: boolean;
+  businessName?: string;
+  role: AdminCreatableRoles;
 }
 
 export interface ListUserResponseDto {
@@ -3407,6 +3827,9 @@ export interface AdminUserProfileResponseDto {
   driversLicenseDoc?: string;
   /** @default "PENDING" */
   driversLicenseVerified: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
+  /** @format date-time */
+  driversLicenseVerifiedAt?: string;
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicenseVerifiedComment?: string;
   /** @default "USER" */
   accessType: "USER" | "ADMIN";
@@ -3598,6 +4021,87 @@ export interface UpdateDriverLicenseRequestDto {
   comment?: string;
 }
 
+export interface AdminProfileResponseDto {
+  firstname: string;
+  lastname: string;
+  email: string | null;
+  /** International form without +, e.g. 2348031234567. */
+  phone: string | null;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  /** A new email waiting for its code. */
+  pendingEmail: string | null;
+  /** A new phone number waiting for its code. */
+  pendingPhone: string | null;
+}
+
+export interface UpdateAdminNameRequestDto {
+  /**
+   * @maxLength 50
+   * @pattern NAME_PATTERN
+   * @example "Ada"
+   */
+  firstname: string;
+  /**
+   * @maxLength 50
+   * @pattern NAME_PATTERN
+   * @example "Eze"
+   */
+  lastname: string;
+}
+
+export interface StartAdminEmailChangeRequestDto {
+  /**
+   * The new email address; a code is sent there.
+   * @maxLength 254
+   * @example "ada@pickriders.com"
+   */
+  email: string;
+  /**
+   * The admin's current password.
+   * @maxLength 200
+   */
+  password: string;
+}
+
+export interface AdminContactChangeStartedResponseDto {
+  message: string;
+  /** The address the code went to (normalized). */
+  pending: string;
+  /**
+   * How many digits the code has.
+   * @example 6
+   */
+  codeLength: number;
+  /** Seconds until the code stops working. */
+  expiresInS: number;
+  /** Seconds until another code can be sent. */
+  resendAfterS: number;
+}
+
+export interface ConfirmAdminContactChangeRequestDto {
+  /**
+   * The code sent to the new email or phone.
+   * @maxLength 12
+   * @example "123456"
+   */
+  code: string;
+}
+
+export interface StartAdminPhoneChangeRequestDto {
+  /**
+   * The new phone number: Nigerian in any usual spelling, or + and the country code. A code is texted there.
+   * @maxLength 20
+   * @example "08031234567"
+   */
+  phone: string;
+  /**
+   * The admin's current password.
+   * @maxLength 200
+   */
+  password: string;
+}
+
 export interface WalletCreateRequestDto {
   currency: string;
   /**
@@ -3607,6 +4111,38 @@ export interface WalletCreateRequestDto {
   countryCode: string;
   entityId: string;
   entityType: EntityType;
+}
+
+export interface CreditPlatformWalletRequestDto {
+  /**
+   * Amount to credit, in kobo. A positive whole number.
+   * @min 1
+   * @example 25000
+   */
+  amount: number;
+  /** @example "NGN" */
+  currency: "NGN";
+  /**
+   * Idempotency reference for the credit. Letters, digits and . _ : = - only. Generated when absent.
+   * @maxLength 128
+   * @pattern /^[A-Za-z0-9._:=-]+$/
+   * @example "PSK_abc123-platform"
+   */
+  reference?: string;
+  /**
+   * Flat context stored on the transaction: at most 12 keys, primitive values only.
+   * @example {"source":"storefront","orderId":"665f1c2b9a1e4b0012345678","orderNumber":"SF-1042"}
+   */
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface CreditPlatformWalletResponseDto {
+  /** @example true */
+  success: boolean;
+  /** Platform wallet balance after the credit, in kobo */
+  balance: number;
+  /** The credit transaction id */
+  transactionId: string;
 }
 
 export enum CouponLifecycle {
@@ -4076,7 +4612,10 @@ export interface BroadcastFiltersDto {
   onlineOnly?: boolean;
   /** Riders only: restrict to riders with an approved licence */
   licenceApprovedOnly?: boolean;
-  /** Country code, e.g. NG */
+  /**
+   * Country code, e.g. NG
+   * @maxLength 3
+   */
   country?: string;
 }
 
@@ -4554,6 +5093,8 @@ export interface OrderListItemResponseDto {
   callbackUrl?: string;
   dispatchState?: object;
   /** @format date-time */
+  lastRefundAt?: string;
+  /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
   tripPayAmount?: number;
@@ -4576,6 +5117,26 @@ export interface OrderListItemResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
+  /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
+  dispatchBonus?: OrderDispatchBonus;
+  /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
+  bonusAmount?: number;
+  /** Rider view of an order with a dispatch bonus: the agreed price without it (negotiatedAmount - bonusAmount). Never stored */
+  baseAmount?: number;
+  /** Staff only: the store's own-riders terms snapshotted at ring time. Absent from every other view */
+  fleetTerms?: OrderFleetTerms;
+  /** Staff only: the pickup bonus the accepted rider is owed. Absent from every other view */
+  pickupBonus?: OrderPickupBonus;
+  /** Rider view only: your pickup bonus (sub-units) for riding to the pickup, already included in negotiatedAmount. Never stored */
+  pickupBonusAmount?: number;
+  /** Rider view only: present when you are paid on the store's own-riders terms (held until the store's payout time). negotiatedAmount is then your pay. Never stored */
+  fleetPay?: RiderFleetPayView;
   /** Stacking: the orders the rider was already carrying when this order was assigned to them */
   stackedWithOrderIds?: string[];
   /**
@@ -4704,6 +5265,12 @@ export interface CreateSinglePickupLocationDto {
   latitude: number;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   description?: string;
   type: "PICKUP" | "DROPOFF";
@@ -4742,6 +5309,13 @@ export interface CreateSingleOrderDto {
   isPaid?: boolean;
   /** Minimum delivery fee floor in kobo (storefront orders override the core minimumOrderPrice) */
   minimumDeliveryFee?: number;
+  /**
+   * Storefront only, with the dispatch secret: the store's reference for this delivery (its group number). A second create with the same reference from the same account returns the delivery already made, unless it was cancelled. Ignored without the dispatch secret
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   * @example "PRG-AB12CD"
+   */
+  externalRef?: string;
   pickupLocation: CreateSinglePickupLocationDto;
   dropoffLocation: CreateSingleDropoffLocationDto;
   type: "SINGLE" | "BATCH" | "BULK";
@@ -4757,7 +5331,25 @@ export interface CreateBulkPickupLocationDto {
   description?: string;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
+  /**
+   * Storefront multi-store run only: the store's own order id for this pickup, echoed back with its locationId and on the journey:pickup_completed callback
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   */
+  externalRef?: string;
+  /**
+   * Storefront multi-store run only: the store's Pickriders user id
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   */
+  vendorId?: string;
   type: "PICKUP" | "DROPOFF";
 }
 
@@ -4784,6 +5376,13 @@ export interface CreateBulkOrderDto {
   isPaid?: boolean;
   /** Minimum delivery fee floor in kobo (storefront orders override the core minimumOrderPrice) */
   minimumDeliveryFee?: number;
+  /**
+   * Storefront multi-store run only: the store's reference for the whole run (its group number). A second create with the same reference from the same account returns the run already made, unless it was cancelled
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   * @example "PRG-AB12CD"
+   */
+  externalRef?: string;
   pickupLocations: CreateBulkPickupLocationDto[];
   dropoffLocation: CreateSingleDropoffLocationDto;
   type: "SINGLE" | "BATCH" | "BULK";
@@ -4890,6 +5489,12 @@ export interface CreateBatchPickupLocationDto {
   description?: string;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   type: "PICKUP" | "DROPOFF";
 }
@@ -4952,6 +5557,7 @@ export enum DispatchTierLabel {
   STORE = "STORE",
   BACKUP = "BACKUP",
   NEARBY = "NEARBY",
+  OPEN = "OPEN",
 }
 
 export interface DispatchTierDto {
@@ -4969,11 +5575,73 @@ export interface DispatchTierDto {
   /**
    * NEARBY: ring at most this many riders (default 8)
    * @min 1
-   * @max 20
+   * @max 100
    */
   max?: number;
   /** How this tier orders its riders. ELIGIBLE defaults to PRIORITY (as listed), NEARBY to nearest first */
   sortingStrategy?: "BANDS" | "SCORING" | "FAIR" | "PRIORITY";
+  /**
+   * How many of this tier's riders ring together (default 1, one at a time). Any of them may accept, first wins
+   * @min 1
+   * @max 50
+   */
+  waveSize?: number;
+}
+
+export interface FleetReleaseRequestDto {
+  mode: FleetReleaseMode;
+  /**
+   * Lagos time, HH:mm (24h)
+   * @pattern FLEET_TIME_PATTERN
+   * @example "21:00"
+   */
+  timeLocal: string;
+  /**
+   * Required for WEEKLY: 0 = Sunday ... 6 = Saturday
+   * @min 0
+   * @max 6
+   */
+  weekday?: number | null;
+}
+
+export interface FleetTermsRequestDto {
+  /**
+   * Core user ids of the store's fleet riders
+   * @maxItems 50
+   * @minItems 1
+   */
+  riderIds: string[];
+  /**
+   * The customer's delivery fee in sub-units (kobo); at most twice the offer amount
+   * @min 1
+   * @example 250000
+   */
+  baseAmount: number;
+  /**
+   * @min 50
+   * @max 100
+   * @example 80
+   */
+  riderPercent: number;
+  /**
+   * @min 0
+   * @max 50
+   * @example 15
+   */
+  storePercent: number;
+  /**
+   * riderPercent + storePercent + platformPercent = 100
+   * @min 0
+   * @max 50
+   * @example 5
+   */
+  platformPercent: number;
+  release: FleetReleaseRequestDto;
+  /**
+   * The store backend's order id, for logs
+   * @maxLength 100
+   */
+  storeRef?: string;
 }
 
 export interface RidersRequestDto {
@@ -5000,6 +5668,34 @@ export interface RidersRequestDto {
    * @max 60
    */
   ringTimeoutSeconds?: number;
+  /**
+   * Order stacking, SAME_STORE: the store branch the order is collected from, as the caller names it (for example "<storeId>:<branchId>"). A rider holding orders with the same key from the same account may take this one too, when the region allows it. Leave it out to keep the order out of same-store stacking.
+   * @maxLength 100
+   * @pattern /^[A-Za-z0-9:_-]+$/
+   * @example "64f1c0a2b3c4d5e6f7a8b9c0:main"
+   */
+  stackGroup?: string;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: true lets a rider get this order on top of one from the same store only once they are at the store (within stackAtStoreKm, or marked arrived); false (default) also while on the way, within stackWithinKm of it
+   * @default false
+   */
+  stackAtStoreOnly?: boolean;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: on the way, the rider must be within this many km of the store
+   * @min 0.2
+   * @max 20
+   * @default 3
+   */
+  stackWithinKm?: number;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: within this many km of the store counts as at the store
+   * @min 0.05
+   * @max 1
+   * @default 0.2
+   */
+  stackAtStoreKm?: number;
+  /** Own riders, storefront service only (needs the dispatch secret, storefront orders only, else 403): the store's fleet terms, snapshotted on the order. A fleet rider is offered their share of baseAmount instead of the offer amount; at completion by that rider (no handoff) their share is held until the store's payout time. */
+  fleet?: FleetTermsRequestDto;
 }
 
 export interface ReDispatchRequestDto {
@@ -5020,6 +5716,88 @@ export interface ReDispatchRequestDto {
    * @max 60
    */
   ringTimeoutSeconds?: number;
+  /**
+   * Order stacking, SAME_STORE, as on request-riders: the store branch the order is collected from. With tiers, a search again without it takes the order out of same-store stacking.
+   * @maxLength 100
+   * @pattern /^[A-Za-z0-9:_-]+$/
+   * @example "64f1c0a2b3c4d5e6f7a8b9c0:main"
+   */
+  stackGroup?: string;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: true lets a rider get this order on top of one from the same store only once they are at the store (within stackAtStoreKm, or marked arrived); false (default) also while on the way, within stackWithinKm of it
+   * @default false
+   */
+  stackAtStoreOnly?: boolean;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: on the way, the rider must be within this many km of the store
+   * @min 0.2
+   * @max 20
+   * @default 3
+   */
+  stackWithinKm?: number;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: within this many km of the store counts as at the store
+   * @min 0.05
+   * @max 1
+   * @default 0.2
+   */
+  stackAtStoreKm?: number;
+  /**
+   * Dispatch bonus (storefront orders only): the order's NEW TOTAL bonus in sub-units, added on top of the agreed price before riders are rung. Must be above the current bonus and at most the region cap (dispatchBonusMaxAmount). Riders who passed are rung again when base + bonus beats what they passed at. Refused with 400 DISPATCH_BONUS_INVALID or 409 DISPATCH_BONUS_CONFLICT, and then nobody is rung
+   * @min 1
+   * @example 50000
+   */
+  bonusAmount?: number;
+  /** Who pays this raise of the bonus (the step above the current bonus). Default PLATFORM */
+  bonusFundedBy?: DispatchBonusFunder;
+  /**
+   * Who added the bonus, as the caller names them (kept in the bonus's audit trail)
+   * @maxLength 100
+   */
+  bonusAddedBy?: string;
+  /** Own riders, storefront service only (needs the dispatch secret, storefront orders only, else 403): the store's fleet terms, snapshotted on the order. A fleet rider is offered their share of baseAmount instead of the offer amount; at completion by that rider (no handoff) their share is held until the store's payout time. */
+  fleet?: FleetTermsRequestDto;
+}
+
+export interface StoreDispatchBonusResponseDto {
+  orderId: string;
+  /** The core order's status */
+  status: string;
+  /** Whether bonuses are switched on in the order's region */
+  enabled: boolean;
+  /** The most bonus (sub-units) one order may carry in its region */
+  maxAmount: number;
+  /** The bonus total (sub-units), 0 for none */
+  amount: number;
+  /** The part Pickriders pays (sub-units) */
+  platformAmount: number;
+  /** The part the store pays (sub-units) */
+  storeAmount: number;
+  /**
+   * When the rider was paid the bonus, or null
+   * @format date-time
+   */
+  paidAt?: string | null;
+  /** The rider paid it, or null */
+  paidRiderId?: string | null;
+}
+
+export interface StoreFleetPayResponseDto {
+  orderId: string;
+  /** True when the fleet split paid the rider who delivered it */
+  applied: boolean;
+  /** The rider who completed the order, once it is completed */
+  riderId: string | null;
+  /** The rider's held (or released) earning; 0 when the split did not apply */
+  riderAmount: number;
+  /** @format date-time */
+  releaseAt: string | null;
+  /** @format date-time */
+  releasedAt: string | null;
+  /** Why the split did not apply; null when it did or the order is not completed */
+  reason: "handoff" | "not_fleet_rider" | "address_changed" | null;
+  /** pending: held until releaseAt. released: in the rider's wallet. blocked: held, the rider's wallet is suspended or disabled (retried). none: not completed yet, no own-riders terms, or the split did not apply */
+  status: "pending" | "released" | "blocked" | "none";
 }
 
 export interface PayRiderTripRequestDto {
@@ -5212,6 +5990,8 @@ export interface ForceAssignRiderResponseDto {
   callbackUrl?: string;
   dispatchState?: object;
   /** @format date-time */
+  lastRefundAt?: string;
+  /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
   tripPayAmount?: number;
@@ -5233,6 +6013,26 @@ export interface ForceAssignRiderResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
+  /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
+  dispatchBonus?: OrderDispatchBonus;
+  /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
+  bonusAmount?: number;
+  /** Rider view of an order with a dispatch bonus: the agreed price without it (negotiatedAmount - bonusAmount). Never stored */
+  baseAmount?: number;
+  /** Staff only: the store's own-riders terms snapshotted at ring time. Absent from every other view */
+  fleetTerms?: OrderFleetTerms;
+  /** Staff only: the pickup bonus the accepted rider is owed. Absent from every other view */
+  pickupBonus?: OrderPickupBonus;
+  /** Rider view only: your pickup bonus (sub-units) for riding to the pickup, already included in negotiatedAmount. Never stored */
+  pickupBonusAmount?: number;
+  /** Rider view only: present when you are paid on the store's own-riders terms (held until the store's payout time). negotiatedAmount is then your pay. Never stored */
+  fleetPay?: RiderFleetPayView;
   /** Stacking: the orders the rider was already carrying when this order was assigned to them */
   stackedWithOrderIds?: string[];
   /**
@@ -5399,6 +6199,7 @@ export interface CancelOrderRequestDto {
   reason: string;
   cancelledBy?: CancelledBy;
   customerRefundMode?: "wallet" | "card";
+  onlyIfUnassigned?: boolean;
 }
 
 export interface MakeOfferRequestDto {
@@ -5611,6 +6412,8 @@ export interface QueuedOrderResponseDto {
   callbackUrl?: string;
   dispatchState?: object;
   /** @format date-time */
+  lastRefundAt?: string;
+  /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
   tripPayAmount?: number;
@@ -5632,6 +6435,26 @@ export interface QueuedOrderResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
+  /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
+  dispatchBonus?: OrderDispatchBonus;
+  /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
+  bonusAmount?: number;
+  /** Rider view of an order with a dispatch bonus: the agreed price without it (negotiatedAmount - bonusAmount). Never stored */
+  baseAmount?: number;
+  /** Staff only: the store's own-riders terms snapshotted at ring time. Absent from every other view */
+  fleetTerms?: OrderFleetTerms;
+  /** Staff only: the pickup bonus the accepted rider is owed. Absent from every other view */
+  pickupBonus?: OrderPickupBonus;
+  /** Rider view only: your pickup bonus (sub-units) for riding to the pickup, already included in negotiatedAmount. Never stored */
+  pickupBonusAmount?: number;
+  /** Rider view only: present when you are paid on the store's own-riders terms (held until the store's payout time). negotiatedAmount is then your pay. Never stored */
+  fleetPay?: RiderFleetPayView;
   /** Stacking: the orders the rider was already carrying when this order was assigned to them */
   stackedWithOrderIds?: string[];
   /**
@@ -6237,6 +7060,36 @@ export interface AdminReviewHandoffRequestDto {
   note?: string;
 }
 
+export interface StoreInterestRequestDto {
+  /** True: yes, tell the store. False: no thanks (only recorded) */
+  interested: boolean;
+}
+
+export interface StoreInterestResponseDto {
+  /** The answer is recorded (a repeat answer is a no-op) */
+  recorded: true;
+}
+
+/** added: the rider is one of the store riders now. listed: on the Interested list until they qualify */
+export enum RiderStoreInterestOutcome {
+  Added = "added",
+  Listed = "listed",
+}
+
+export interface StoreInterestOutcomeRequestDto {
+  /** The rider who said yes (the one who delivered this order) */
+  riderId: string;
+  /** added: the rider is one of the store riders now. listed: on the Interested list until they qualify */
+  outcome: RiderStoreInterestOutcome;
+}
+
+export interface StoreInterestOutcomeResponseDto {
+  /** The push went to the rider's Pickriders app */
+  delivered: boolean;
+  /** SENT, or why not: the rider was already told this outcome (ALREADY_SENT), no app signed in (NO_APP), or the push failed (FAILED). The outcome is recorded in every case but ALREADY_SENT */
+  status: "SENT" | "ALREADY_SENT" | "NO_APP" | "FAILED";
+}
+
 export interface RegisterLiveActivityTokenDto {
   /** The activity's own push token (ActivityKit pushTokenUpdates), hex. */
   token: string;
@@ -6391,7 +7244,7 @@ export enum AdminAlertResolution {
 
 export interface AdminAlertDto {
   id: string;
-  /** HANDOFF_ACCIDENT, HANDOFF_NO_RIDER, HANDOFF_CODE_LOCKOUT, RIDER_FREQUENT_RELEASES, RIDER_AUTO_PAUSED (open list) */
+  /** HANDOFF_ACCIDENT, HANDOFF_NO_RIDER, HANDOFF_CODE_LOCKOUT, RIDER_FREQUENT_RELEASES, RIDER_AUTO_PAUSED, FLEET_PAY_BLOCKED (open list) */
   type: string;
   severity: AdminAlertSeverity;
   status: AdminAlertStatus;
@@ -7154,6 +8007,40 @@ export interface ListTeamsResponseDto {
   totalPages: number;
 }
 
+export enum FeatureFlagKey {
+  DeveloperApiBidding = "developer-api-bidding",
+}
+
+export interface FeatureFlagUpdatedByDto {
+  id: string;
+  /** First and last name, or empty when the account has none */
+  name: string;
+}
+
+export interface FeatureFlagResponseDto {
+  key: FeatureFlagKey;
+  name: string;
+  /** What turning it on does */
+  description: string;
+  /** The product it belongs to, e.g. Developer API */
+  area: string;
+  /** Whether the feature is on now */
+  enabled: boolean;
+  /** Where the flag stands until an admin changes it */
+  defaultEnabled: boolean;
+  /**
+   * When an admin last changed it; null at its default
+   * @format date-time
+   */
+  updatedAt?: string | null;
+  updatedBy?: FeatureFlagUpdatedByDto | null;
+}
+
+export interface UpdateFeatureFlagRequestDto {
+  /** Turn the feature on (true) or off (false) */
+  enabled: boolean;
+}
+
 export interface PointDto {
   lat: number;
   lng: number;
@@ -7270,6 +8157,27 @@ export interface WebOrderTrackResponseDto {
   riderChangedAt?: string | null;
   pickup: string | null;
   dropoff: string | null;
+}
+
+export interface PayWebOrderRequestDto {
+  /**
+   * Where the receipt goes
+   * @maxLength 254
+   * @example "ada@example.com"
+   */
+  email: string;
+  /**
+   * The web app origin to return to after paying. Only Pickriders web origins are honoured; anything else returns to pickriders.com.
+   * @maxLength 200
+   * @example "https://pickriders.com"
+   */
+  origin?: string;
+  /**
+   * Path on that origin to return to; defaults to the track page
+   * @maxLength 200
+   * @example "/pay/abc"
+   */
+  returnPath?: string;
 }
 
 export interface SupportUnreadResponseDto {
@@ -8500,6 +9408,7 @@ export interface DeveloperSessionResponseDto {
 export interface DeveloperLoginRequestDto {
   /**
    * Email, or leave out and send `phone`.
+   * @maxLength 254
    * @example "ada@acme.com"
    */
   email?: string;
@@ -9351,6 +10260,11 @@ export interface OverviewDto {
   keys: OverviewKeysDto;
 }
 
+export interface DeveloperFeaturesDto {
+  /** Orders with pricing.mode bidding: riders send offers and the team accepts one */
+  bidding: boolean;
+}
+
 export interface RequestLogKeyDto {
   id: string;
   /** The key’s name, if it still exists. */
@@ -9861,6 +10775,453 @@ export interface IncidentUpdateRequestDto {
   impact?: "minor" | "major" | "critical";
 }
 
+export interface StaffInvitationPersonDto {
+  id: string;
+  name: string;
+}
+
+export interface StaffInvitationDto {
+  id: string;
+  email: string;
+  /** Staff roles, most senior first. */
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  message?: string;
+  status: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
+  /** A PENDING invitation past expiresAt. Resend it to send a fresh link. */
+  expired: boolean;
+  /** The address already has a Pickriders account (it gains the roles on accepting). */
+  accountExists: boolean;
+  /** The existing account's name, when there is one. */
+  accountName?: string;
+  /** @format date-time */
+  expiresAt: string;
+  invitedBy: StaffInvitationPersonDto;
+  /** Who withdrew it. */
+  revokedBy?: StaffInvitationPersonDto;
+  /** The account that accepted it. */
+  acceptedBy?: string;
+  /**
+   * When it was accepted, declined or withdrawn.
+   * @format date-time
+   */
+  closedAt?: string;
+  declineReason?: string;
+  /** @format date-time */
+  lastSentAt: string;
+  sendCount: number;
+  /** @format date-time */
+  createdAt: string;
+}
+
+/** The member's staff roles from now on (at least one). Their other roles, USER included, stay. */
+export enum StaffRoles {
+  ADMIN = "ADMIN",
+  PLATFORM_ADMIN = "PLATFORM_ADMIN",
+  SUPER_ADMIN = "SUPER_ADMIN",
+  PLATFORM_FINANCE = "PLATFORM_FINANCE",
+  PLATFORM_MANAGER = "PLATFORM_MANAGER",
+  PLATFORM_OPERATION = "PLATFORM_OPERATION",
+}
+
+export interface CreateStaffInvitationRequestDto {
+  /**
+   * Up to 20 addresses. Existing Pickriders accounts join with their account.
+   * @example ["bola@pickriders.com","chidi@gmail.com"]
+   */
+  emails: string[];
+  roles: StaffRoles[];
+  /** A note shown in the email and on the invite page. */
+  message?: string;
+}
+
+export interface StaffInvitationSkippedDto {
+  email: string;
+  reason: "ALREADY_STAFF" | "INVITATION_PENDING" | "ACCOUNT_SUSPENDED" | "INVALID_EMAIL";
+  message: string;
+  /** The open invitation to resend, for INVITATION_PENDING. */
+  invitationId?: string;
+  /** The team member to open, for ALREADY_STAFF. */
+  userId?: string;
+}
+
+export interface CreateStaffInvitationsResponseDto {
+  invited: StaffInvitationDto[];
+  skipped: StaffInvitationSkippedDto[];
+}
+
+export interface UpdateStaffInvitationRequestDto {
+  roles?: StaffRoles[];
+  /** An empty string removes the note. */
+  message?: string;
+}
+
+export interface StaffInvitationTokenRequestDto {
+  /**
+   * @minLength 20
+   * @maxLength 200
+   */
+  token: string;
+}
+
+export interface StaffRoleSummaryDto {
+  role:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  /** As staff read it, e.g. "Operations". */
+  name: string;
+  /** Completes "you'll be able to …". */
+  summary: string;
+  capabilities: string[];
+}
+
+export interface StaffInvitationPreviewDto {
+  /** The invited address. */
+  email: string;
+  roles: StaffRoleSummaryDto[];
+  /** e.g. "Operations and Finance". */
+  roleNames: string;
+  invitedByName: string;
+  message?: string;
+  /** @format date-time */
+  expiresAt: string;
+  /** The address has a Pickriders account: accepting is one click. */
+  accountExists: boolean;
+  /** The existing account's first name, to greet them. */
+  firstname?: string;
+  /** The existing account has no password yet (signed up with Google): set one to accept. */
+  needsPassword: boolean;
+}
+
+export interface AcceptStaffInvitationRequestDto {
+  /**
+   * @minLength 20
+   * @maxLength 200
+   */
+  token: string;
+  /**
+   * New accounts, and existing accounts without a password: at least 8 characters.
+   * @maxLength 128
+   */
+  password?: string;
+  /**
+   * New accounts only.
+   * @minLength 2
+   * @maxLength 50
+   */
+  firstname?: string;
+  /**
+   * New accounts only.
+   * @minLength 2
+   * @maxLength 50
+   */
+  lastname?: string;
+  /**
+   * New accounts only, optional, e.g. 08031234567 or +2348031234567.
+   * @maxLength 20
+   */
+  phone?: string;
+}
+
+export interface AcceptStaffInvitationResponseDto {
+  /** Sign in to the admin console with this email. */
+  email: string;
+  /** True when a new account was created; false when an existing one gained the roles. */
+  accountCreated: boolean;
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+}
+
+export interface DeclineStaffInvitationRequestDto {
+  /**
+   * @minLength 20
+   * @maxLength 200
+   */
+  token: string;
+  /**
+   * Why, if they want to say. Shown to the team.
+   * @maxLength 300
+   */
+  reason?: string;
+}
+
+export interface StaffRoleDto {
+  role:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  /** As staff read it, e.g. "Operations". */
+  name: string;
+  /** Completes "they'll be able to …". */
+  summary: string;
+  capabilities: string[];
+  /** The signed-in admin may give (or take away) this role. */
+  grantable: boolean;
+}
+
+export interface StaffRolesResponseDto {
+  /** Most senior first. */
+  roles: StaffRoleDto[];
+  /** Every staff account also holds this; the API adds it. */
+  baseRole:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  /** The signed-in admin may invite people and change the team. */
+  canManage: boolean;
+  /** The signed-in admin is a super admin (resets authenticators, manages owners). */
+  isOwner: boolean;
+}
+
+export interface StaffRoleCountDto {
+  role:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  count: number;
+}
+
+export interface StaffSummaryDto {
+  /** Everyone holding a staff role. */
+  members: number;
+  active: number;
+  /** Suspended, banned or inactive. */
+  suspended: number;
+  /** Active members with no authenticator set up yet. */
+  withoutMfa: number;
+  /** Most senior first, every staff role listed. */
+  byRole: StaffRoleCountDto[];
+  /** Open invitations not yet expired. */
+  pendingInvitations: number;
+  /** Open invitations past their expiry (resend them). */
+  expiredInvitations: number;
+}
+
+export interface StaffMemberDto {
+  id: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  phone?: string;
+  photo?: string;
+  /** Staff roles, most senior first. */
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  /** ACTIVE, SUSPENDED, INACTIVE or BANNED. */
+  status: string;
+  mfaEnabled: boolean;
+  /** Admin console sessions open now. */
+  activeSessions: number;
+  /** @format date-time */
+  lastLoginDate?: string;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface StaffMembersPageDto {
+  results: StaffMemberDto[];
+  totalRecords: number;
+  totalPages: number;
+  currentPage: number;
+  perPageLimit: number;
+  nextPage: number | null;
+  previousPage: number | null;
+}
+
+export interface StaffSessionDto {
+  id: string;
+  /** The browser, as its user agent reads. */
+  device?: string;
+  ip?: string;
+  /** @format date-time */
+  lastSeenAt: string;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface StaffPersonDto {
+  id: string;
+  name: string;
+}
+
+export interface StaffJoinedDto {
+  invitedBy: StaffPersonDto;
+  /** @format date-time */
+  invitedAt: string;
+  /** @format date-time */
+  joinedAt: string;
+}
+
+export interface StaffMemberDetailDto {
+  id: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  phone?: string;
+  photo?: string;
+  /** Staff roles, most senior first. */
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  /** ACTIVE, SUSPENDED, INACTIVE or BANNED. */
+  status: string;
+  mfaEnabled: boolean;
+  /** Admin console sessions open now. */
+  activeSessions: number;
+  /** @format date-time */
+  lastLoginDate?: string;
+  /** @format date-time */
+  createdAt: string;
+  /** Every role on the account, staff or not. */
+  allRoles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  /** @format date-time */
+  mfaEnabledAt?: string;
+  sessions: StaffSessionDto[];
+  /** Set when they joined through an invitation. */
+  joined?: StaffJoinedDto;
+  /** This is the signed-in admin. */
+  isSelf: boolean;
+}
+
+export interface StaffActivityDto {
+  id: string;
+  /** What happened, as recorded. */
+  action: string;
+  /** A security event key, e.g. staff.roles_changed. */
+  event?: string;
+  /** BY: the member did it. TO: someone did it to the member. */
+  direction: "BY" | "TO";
+  /** Who did it, for TO rows. */
+  actor?: StaffPersonDto;
+  requestMethod?: string;
+  requestUrl?: string;
+  target?: object;
+  before?: object;
+  after?: object;
+  successful: boolean;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface UpdateStaffRolesRequestDto {
+  roles: StaffRoles[];
+}
+
+export interface UpdateStaffStatusRequestDto {
+  status: "ACTIVE" | "SUSPENDED";
+}
+
+export interface StaffSignOutResponseDto {
+  /** How many sessions were ended. */
+  revoked: number;
+}
+
 export type GetHeartbeatData = any;
 
 export type GetDeliveryPricingData = object;
@@ -9912,6 +11273,17 @@ export interface OverviewParams {
 
 export type OverviewData = OverviewResponseDto;
 
+export interface TestOrdersParams {
+  /** ISO date or YYYY-MM-DD (Lagos day) */
+  from?: string;
+  /** ISO date or YYYY-MM-DD (Lagos day, inclusive) */
+  to?: string;
+  /** 1 = everything since the first order */
+  all?: string;
+}
+
+export type TestOrdersData = TestOrdersOverviewResponseDto;
+
 export interface SeriesParams {
   /** ISO date or YYYY-MM-DD (Lagos day) */
   from?: string;
@@ -9922,6 +11294,8 @@ export interface SeriesParams {
   bucket?: "day" | "week" | "month";
   riderId?: string;
   userId?: string;
+  /** false: Developer API test orders only (order counts and amounts; no sign-ups or money) */
+  livemode?: "false";
 }
 
 export type SeriesData = SeriesResponseDto;
@@ -10249,6 +11623,29 @@ export interface AdminGetRiderInsightsProfileParams {
 
 export type AdminGetRiderInsightsProfileData = RiderAdminInsightsResponseDto;
 
+export interface AdminRiderMonthlyStatsParams {
+  /**
+   * Month in Lagos time, YYYY-MM. Default: the current month
+   * @pattern /^\d{4}-(0[1-9]|1[0-2])$/
+   * @example "2026-11"
+   */
+  month?: string;
+  /**
+   * The riders' state code (e.g. EN). Default: every state
+   * @pattern /^[A-Za-z]{2,5}$/
+   * @example "EN"
+   */
+  stateCode?: string;
+  /**
+   * Deliveries a rider needs in the month to rank on Fastest and Most reliable (1 to 100). Default 5
+   * @pattern /^\d{1,3}$/
+   * @example "5"
+   */
+  minDeliveries?: string;
+}
+
+export type AdminRiderMonthlyStatsData = RiderMonthlyStatsResponseDto;
+
 export interface GetCustomerInsightsOverviewParams {
   range?: InsightsRangePreset;
   /**
@@ -10455,6 +11852,8 @@ export interface GetUserTransactionsSummaryParams {
 
 export type GetUserTransactionsSummaryData = TransactionSummaryResponseDto;
 
+export type GetRiderFleetEarningsSummaryData = FleetEarningsSummaryResponseDto;
+
 export type GetUserTransactionData = Transaction;
 
 export type DeleteUserAccountData = ErasureStatusResponseDto;
@@ -10484,8 +11883,21 @@ export type AdminCreateUserData = CreateUserRequestDto;
 export interface GetUsersParams {
   /** true = accounts an admin paused withdrawals on, false = accounts that can withdraw */
   withdrawalRestricted?: "0" | "1" | "false" | "true";
-  /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last. Combine with order=DESC for a leaderboard. */
-  sortBy?: "createdAt" | "lastLoginDate" | "completedDeliveries" | "totalEarned" | "deliveriesAndEarnings" | "rating";
+  /**
+   * Riders whose licence was approved (driversLicenseVerifiedAt) in the last N days, a whole number from 1 to 365. Any other value is a 400. Pair with driversLicenseVerified=APPROVE, sortBy=driversLicenseVerifiedAt and order=DESC for a "Recently verified" list.
+   * @min 1
+   * @max 365
+   */
+  verifiedWithinDays?: number;
+  /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last; driversLicenseVerifiedAt ranks by when the licence was approved, riders without an approved licence last. Combine with order=DESC for a leaderboard. */
+  sortBy?:
+    | "createdAt"
+    | "lastLoginDate"
+    | "completedDeliveries"
+    | "totalEarned"
+    | "deliveriesAndEarnings"
+    | "rating"
+    | "driversLicenseVerifiedAt";
   /** Filter riders by licence KYC status. APPROVE = licence-approved (verified) riders. */
   driversLicenseVerified?: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
   /** Search by user email, phone, firstname, lastname, middlename, or nin. This query is case insensitive. */
@@ -10565,9 +11977,25 @@ export type UpdateDriversLicenseData = User;
 
 export type AdminUpdateSettlementAccountData = Wallet;
 
+export type AdminGetOwnProfileData = AdminProfileResponseDto;
+
+export type AdminUpdateOwnNameData = AdminProfileResponseDto;
+
+export type AdminStartEmailChangeData = AdminContactChangeStartedResponseDto;
+
+export type AdminCancelEmailChangeData = AdminProfileResponseDto;
+
+export type AdminConfirmEmailChangeData = AdminProfileResponseDto;
+
+export type AdminStartPhoneChangeData = AdminContactChangeStartedResponseDto;
+
+export type AdminCancelPhoneChangeData = AdminProfileResponseDto;
+
+export type AdminConfirmPhoneChangeData = AdminProfileResponseDto;
+
 export type CreateWalletData = Wallet;
 
-export type CreditPlatformWalletData = any;
+export type CreditPlatformWalletData = CreditPlatformWalletResponseDto;
 
 export type GetPlatformWalletData = Wallet;
 
@@ -10985,6 +12413,10 @@ export type RequestOrderRidersData = User[];
 
 export type ReDispatchData = object;
 
+export type GetStoreDispatchBonusData = StoreDispatchBonusResponseDto;
+
+export type GetStoreFleetPayData = StoreFleetPayResponseDto;
+
 export type PayRiderTripData = any;
 
 export type ReleaseOrderRiderData = ReleaseRiderResponseDto;
@@ -11047,6 +12479,12 @@ export type VerifyOrderPaymentData = Order;
 export type GetOrderPaymentInfoData = any;
 
 export interface ConfirmExternalPaymentByReferenceParams {
+  /**
+   * The Paystack transaction reference
+   * @maxLength 100
+   * @pattern /^[A-Za-z0-9._=-]{1,100}$/
+   * @example "PR_1720000000000_ab12cd"
+   */
   reference: string;
 }
 
@@ -11305,6 +12743,10 @@ export type AdminDropHandoffRiderData = AdminHandoffDto;
 export type AdminRaiseHandoffBonusData = AdminHandoffDto;
 
 export type AdminReviewHandoffData = AdminHandoffDto;
+
+export type AnswerStoreInterestData = StoreInterestResponseDto;
+
+export type StoreInterestOutcomeData = StoreInterestOutcomeResponseDto;
 
 export type RegisterLiveActivityTokenData = any;
 
@@ -11633,6 +13075,10 @@ export type AdminListTeamsData = ListTeamsResponseDto;
 
 export type RunData = any;
 
+export type AdminListFeatureFlagsData = FeatureFlagResponseDto[];
+
+export type AdminUpdateFeatureFlagData = FeatureFlagResponseDto;
+
 export type QuoteData = any;
 
 export type PublicConfigData = any;
@@ -11906,6 +13352,8 @@ export interface DeveloperGetOverviewParams {
 export type DeveloperGetOverviewData = OverviewDto;
 
 export type DashboardListServiceAreasData = ServiceAreaListDto;
+
+export type DeveloperListFeaturesData = DeveloperFeaturesDto;
 
 export interface DashboardListOrdersParams {
   /**
@@ -12220,3 +13668,74 @@ export type AdminListDeveloperIncidentsData = AdminIncidentListDto;
 export type AdminCreateDeveloperIncidentData = AdminIncidentDto;
 
 export type AdminUpdateDeveloperIncidentData = AdminIncidentDto;
+
+export interface AdminListStaffInvitationsParams {
+  status?: "OPEN" | "EXPIRED" | "ACCEPTED" | "DECLINED" | "REVOKED" | "ALL";
+  /**
+   * Part of the invited address.
+   * @maxLength 100
+   */
+  search?: string;
+}
+
+export type AdminListStaffInvitationsData = StaffInvitationDto[];
+
+export type AdminCreateStaffInvitationsData = CreateStaffInvitationsResponseDto;
+
+export type AdminUpdateStaffInvitationData = StaffInvitationDto;
+
+export type AdminRevokeStaffInvitationData = StaffInvitationDto;
+
+export type AdminResendStaffInvitationData = StaffInvitationDto;
+
+export type PreviewStaffInvitationData = StaffInvitationPreviewDto;
+
+export type AcceptStaffInvitationData = AcceptStaffInvitationResponseDto;
+
+export type DeclineStaffInvitationData = any;
+
+export type AdminStaffRolesData = StaffRolesResponseDto;
+
+export type AdminStaffSummaryData = StaffSummaryDto;
+
+export interface AdminListStaffParams {
+  /**
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  limit?: number;
+  /**
+   * Name, email or phone
+   * @maxLength 100
+   */
+  search?: string;
+  /** The member's staff roles from now on (at least one). Their other roles, USER included, stay. */
+  role?: StaffRoles;
+  /** ACTIVE, SUSPENDED, INACTIVE or BANNED. */
+  status?: string;
+  mfa?: "ENABLED" | "DISABLED";
+  sortBy?: "createdAt" | "lastLoginDate" | "firstname";
+  order?: "ASC" | "DESC";
+}
+
+export type AdminListStaffData = StaffMembersPageDto;
+
+export type AdminGetStaffMemberData = StaffMemberDetailDto;
+
+export type AdminRemoveStaffData = any;
+
+export type AdminStaffActivityData = StaffActivityDto[];
+
+export type AdminUpdateStaffRolesData = StaffMemberDto;
+
+export type AdminUpdateStaffStatusData = StaffMemberDto;
+
+export type AdminSignOutStaffData = StaffSignOutResponseDto;
+
+export type AdminResetStaffMfaData = StaffMemberDto;

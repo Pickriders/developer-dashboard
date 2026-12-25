@@ -16,6 +16,8 @@ import {
   typeLabel,
 } from "@/lib/docs/openapi";
 import { cn } from "@/lib/utils";
+import { endpointFeature } from "@/lib/features";
+import { FeatureNote } from "./features";
 
 /** Text from the API document: paragraphs, with `code` set as code. */
 export function DocText({ text, className }: { text?: string; className?: string }) {
@@ -96,6 +98,7 @@ export function OperationBlock({ endpoint }: { endpoint: ApiEndpoint }) {
   const example = responseExample(op, path);
   const tryExample = TRY_EXAMPLES[`${method} ${path}`] ?? (body ? { body: exampleFor(body) } : undefined);
   const testOnly = path.startsWith("/test/");
+  const feature = endpointFeature(path);
 
   return (
     <section
@@ -111,6 +114,7 @@ export function OperationBlock({ endpoint }: { endpoint: ApiEndpoint }) {
         </h2>
         <p className="mt-2 flex flex-wrap items-center gap-2">
           <Endpoint method={method} path={path} />
+          {feature && <FeatureNote feature={feature} />}
           {testOnly && (
             <span className="rounded-full bg-warning-subtle px-2 py-0.5 text-xs font-semibold text-warning-fg">
               test keys only
