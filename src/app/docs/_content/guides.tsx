@@ -706,7 +706,10 @@ export function CancellationsGuide() {
           ["We settle it", "Within 3 business days of having everything we need"],
         ]}
       />
-      <P>Any refund goes to your wallet and shows in your transactions.</P>
+      <P>
+        Any refund goes to your wallet as a <C>dispute_refund</C> transaction that names the order, and you get{" "}
+        <A href="/docs/events/wallet-funded">wallet.funded</A>.
+      </P>
     </>
   );
 }

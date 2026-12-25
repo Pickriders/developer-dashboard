@@ -11,6 +11,7 @@ const PURPOSE: Record<string, string> = {
   auto_top_up: "Auto top-up",
   transfer_funding: "Bank transfer",
   cancellation_charge: "Cancellation charge",
+  dispute_refund: "Dispute refund",
 };
 
 export const purposeLabel = (purpose: string) =>
