@@ -1,6 +1,6 @@
 import { GET_A_KEY } from "@/components/docs/docs-header";
 import { Code } from "@/components/docs/code";
-import { A, C, Callout, H2, List, P, Table } from "@/components/docs/prose";
+import { A, C, Callout, H2, H3, List, P, Table } from "@/components/docs/prose";
 import { guideRequest } from "@/lib/docs/guides";
 import { requestTabs } from "@/lib/docs/requests";
 import { FeatureNote } from "@/components/docs/features";
@@ -136,6 +136,70 @@ export function QuotesGuide() {
           [<C key="e">expires_at</C>, "When the price stops being held."],
         ]}
       />
+      <H2 id="how-prices-are-worked-out">How prices are worked out</H2>
+      <P>
+        Every price comes from the same formula, whether you quote first or order straight away, in test mode or live.
+        The rates in it are set per service area, so the quote is always the number to trust: this section is how
+        it&apos;s reached.
+      </P>
+      <List>
+        <li>
+          <strong>Distance.</strong> We measure the road distance between stops, along the shortest driving route Google
+          Maps suggests. Straight-line distance is only a fallback if that lookup fails.
+        </li>
+        <li>
+          <strong>A per-km rate that follows fuel.</strong> Each area has a base rate per km, set at a base fuel price.
+          When the pump price moves, the rate moves with it: rate = base rate × current fuel price ÷ base fuel price.
+        </li>
+        <li>
+          <strong>Long trips taper.</strong> The full rate applies until a trip&apos;s fee reaches the area&apos;s taper
+          point (₦3,000 unless the area sets another). Every km after that costs a flat, lower rate (₦180 unless the
+          area sets another), so a long delivery doesn&apos;t grow at the full rate.
+        </li>
+        <li>
+          <strong>Rounding.</strong> The fee is rounded to the nearest ₦100.
+        </li>
+        <li>
+          <strong>A minimum.</strong> No trip costs less than the area&apos;s minimum, <C>minimum_price</C> in{" "}
+          <C>GET /service-areas</C>.
+        </li>
+        <li>
+          <strong>The service charge.</strong> A flat amount per order, set per area, is added on top. The delivery fee
+          is the rider&apos;s; the service charge is ours. Both are in the quote&apos;s <C>breakdown</C>, and{" "}
+          <C>recommended_price</C> is their sum.
+        </li>
+      </List>
+      <H3>An example</H3>
+      <P>
+        Say an area&apos;s rate works out at ₦600 per km at today&apos;s fuel price, with the default taper, a ₦2,000
+        minimum and a ₦500 service charge. (These numbers are made up; your quote has the real ones.)
+      </P>
+      <Table
+        head={["Trip", "Delivery fee", "You pay"]}
+        rows={[
+          ["2 km", "2 × ₦600 = ₦1,200, raised to the ₦2,000 minimum", "₦2,500"],
+          [
+            "12 km",
+            "₦3,000 for the first 5 km (5 × ₦600), then 7 × ₦180 = ₦1,260: ₦4,260, rounded to ₦4,300",
+            "₦4,800",
+          ],
+        ]}
+      />
+      <H3>Batch and bulk</H3>
+      <P>
+        A delivery with several stops is priced leg by leg: each stop costs what a trip from the stop before it would,
+        minimum included, and the legs add up to the delivery fee. A batch is priced in the order you list its
+        drop-offs, so list them in the order you&apos;d drive them. The service charge is added once per order, not per
+        stop.
+      </P>
+      <H3>After you book</H3>
+      <List>
+        <li>The price is fixed when you order. Fuel or rate changes afterwards don&apos;t touch it.</li>
+        <li>
+          Moving a stop prices the route again. If it gets longer by more than the area&apos;s allowance (500 m unless
+          the area sets another), you pay the difference; a shorter route or a small move costs nothing extra.
+        </li>
+      </List>
       <H2>Book it</H2>
       <Req guide="quotes-and-pricing" name="order" />
       <P>
