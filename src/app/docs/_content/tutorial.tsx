@@ -523,7 +523,7 @@ export function TutorialWhenThingsGoWrong() {
         Before a rider has the delivery, cancelling costs nothing. Once one is on the way, you pay the service charge
         and the rider&apos;s share for the trip so far, and the rest goes back to your wallet. The answer says exactly
         what: <C>cancellation.charged_amount</C>, in kobo. The full rules are in{" "}
-        <A href="/docs/guides/cancellations">Cancellations and refunds</A>.
+        <A href="/docs/guides/cancellations">Refunds, cancellations and disputes</A>.
       </P>
 
       <H2>The wallet runs out</H2>
