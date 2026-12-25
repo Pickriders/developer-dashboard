@@ -112,13 +112,13 @@ export const EVENT_DOCS: EventDoc[] = [
     kind: "order",
     status: "failed",
     when: "We couldn't deliver it, for example no rider took it.",
-    then: "Everything held goes back to your wallet. Try again or tell your customer.",
+    then: "If no rider had started, everything held goes back; otherwise the trip so far is charged. Try again or tell your customer.",
   },
   {
     type: "wallet.funded",
     kind: "wallet",
     extras: ["transaction"],
-    when: "Money came into your wallet.",
+    when: "Money came into your wallet: a top-up, or a refund from Pickriders after a dispute.",
     then: "Nothing; data.transaction is the credit, data.object the wallet after it.",
   },
   {
