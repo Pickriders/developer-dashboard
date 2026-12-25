@@ -28,3 +28,19 @@ export function FeatureNote({ feature }: { feature: DeveloperFeature }) {
     </span>
   );
 }
+
+/**
+ * A part of a page that only makes sense while `feature` is on (a section, an example): shown while it's
+ * on, `fallback` (or nothing) while it's off. For a whole page, give the page a `feature` in DOC_PAGES instead.
+ */
+export function WhenAvailable({
+  feature,
+  fallback = null,
+  children,
+}: {
+  feature: DeveloperFeature;
+  fallback?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return <>{isAvailable(useFeatures(), feature) ? children : fallback}</>;
+}

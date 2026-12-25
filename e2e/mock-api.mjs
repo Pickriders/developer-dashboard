@@ -1309,6 +1309,7 @@ const routes = {
       throw new ApiError(400, "quote_used", "That quote was already used or has expired. Get a new one.", "quote_id");
     if (body.reference && t.orders.some((o) => o.reference === body.reference && o.livemode === live))
       throw new ApiError(409, "reference_taken", "Another order already has that reference.", "reference");
+    const pricing = orderPricing(body.pricing);
     quote.usable = false;
     const now = new Date().toISOString();
     let drop = 0;
@@ -1323,15 +1324,13 @@ const routes = {
       quote_id: quote.id,
       service_area: quote.service_area,
       pricing: {
-        mode: "fixed",
+        ...pricing,
         currency: "NGN",
         amount: quote.recommended_price,
         delivery_fee: quote.breakdown.delivery_fee,
         service_charge: quote.breakdown.service_charge,
-        max_amount: null,
-        min_offer_percentage: null,
-        auto_accept_after_s: null,
       },
+      category: body.category ?? "parcel",
       stops: quote.input.map((s) => ({
         id: `stop_${newId()}`,
         role: s.role,
@@ -1342,6 +1341,17 @@ const routes = {
         contact: s.contact ?? { name: null, phone: null },
         instructions: s.instructions ?? null,
         package: null,
+        // As backend-api: a pickup shows the merchant sent (its logo copied to our storage), or the account.
+        merchant:
+          s.role !== "pickup"
+            ? null
+            : s.merchant
+              ? {
+                  name: s.merchant.name,
+                  logo_url: s.merchant.logo_url ? `https://cdn.pickriders.test/merchant-logos/${newId()}.png` : null,
+                  branch: s.merchant.branch ?? null,
+                }
+              : { name: t.profile.companyName ?? t.name, logo_url: null, branch: null },
         confirmation_code: s.role === "pickup" ? null : String(4821 + ++drop),
         arrived_at: null,
         completed_at: null,
@@ -1523,6 +1533,28 @@ const km = (a, b) => {
 const rolesFor = (type, n) =>
   type === "bulk" ? [...Array(n - 1).fill("pickup"), "dropoff"] : ["pickup", ...Array(n - 1).fill("dropoff")];
 
+/**
+ * An order's pricing as backend-api works it out: none is fixed (source platform); bidding and auto need
+ * max_amount; the older bidding + auto_accept_after_s reads as auto with strategy lowest.
+ */
+function orderPricing(p) {
+  const none = { max_amount: null, min_offer_percentage: null, auto_accept_after_s: null, strategy: null };
+  if (!p) return { mode: "fixed", source: "platform", ...none };
+  if (p.mode === "fixed") return { mode: "fixed", source: "order", ...none };
+  if (p.max_amount === undefined)
+    throw new ApiError(400, "parameter_invalid", "max_amount is required for bidding and auto", "pricing.max_amount");
+  const offers = { max_amount: p.max_amount, min_offer_percentage: p.min_offer_percentage ?? null };
+  if (p.mode === "bidding" && p.auto_accept_after_s === undefined)
+    return { mode: "bidding", source: "order", strategy: null, auto_accept_after_s: null, ...offers };
+  return {
+    mode: "auto",
+    source: "order",
+    strategy: p.auto_accept?.strategy ?? "lowest",
+    auto_accept_after_s: p.auto_accept?.after_s ?? p.auto_accept_after_s ?? 60,
+    ...offers,
+  };
+}
+
 function makeQuote(t, body, live) {
   const stops = body.stops ?? [];
   if (stops.length < 2)
@@ -1533,6 +1565,15 @@ function makeQuote(t, body, live) {
   const roles = rolesFor(type, stops.length);
   // As backend-api: every drop-off has a contact, and a batch pickup; a single or bulk pickup may be an errand.
   stops.forEach((s, i) => {
+    if (s.merchant && roles[i] !== "pickup")
+      throw new ApiError(
+        400,
+        "parameter_invalid",
+        `A merchant only goes on a pickup stop. Move it to ${
+          type === "bulk" ? "the pickup it belongs to" : "the pickup (stops.0)"
+        }, or leave it out.`,
+        `stops.${i}.merchant`,
+      );
     if (!s.contact && (roles[i] === "dropoff" || type === "batch"))
       throw new ApiError(
         400,

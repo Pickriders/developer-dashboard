@@ -8,6 +8,7 @@ import {
   GoingLiveGuide,
   GoLiveChecklist,
   QuotesGuide,
+  RiderPricingGuide,
   SchedulingGuide,
   TrackingGuide,
 } from "../../_content/guides";
@@ -18,6 +19,7 @@ const GUIDES: Record<string, () => JSX.Element> = {
   "going-live": GoingLiveGuide,
   "funding-the-wallet": FundingGuide,
   "quotes-and-pricing": QuotesGuide,
+  "rider-pricing": RiderPricingGuide,
   "delivery-types": DeliveryTypesGuide,
   scheduling: SchedulingGuide,
   bidding: BiddingGuide,
