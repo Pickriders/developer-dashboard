@@ -608,33 +608,105 @@ export function TrackingGuide() {
 export function CancellationsGuide() {
   return (
     <>
-      <P>Cancel any order that isn&apos;t delivered yet. What it costs depends on how far it got.</P>
+      <P>
+        What you get back when an order is cancelled, what happens when a rider can&apos;t finish, and how to report a
+        problem with a delivery.
+      </P>
+      <H2>How fast the money comes back</H2>
+      <P>
+        Immediately. An order&apos;s price is held in your wallet, not taken, until it&apos;s delivered. When an order
+        is cancelled, the part you get back is released from the hold the moment the cancel request returns, and you can
+        spend it straight away. Your wallet&apos;s <C>held</C> amount goes down and its available balance goes up; only
+        what you were charged appears as a payment.
+      </P>
       <Req guide="cancellations" name="cancelled" />
+      <P>
+        The order&apos;s <C>cancellation</C> says who cancelled it, why, and exactly what was <C>charged_amount</C> and{" "}
+        <C>refunded_amount</C>. You also get <A href="/docs/events/order-cancelled">order.cancelled</A>. You can cancel
+        any order that isn&apos;t delivered yet.
+      </P>
+      <H2>What cancelling costs once a rider has started</H2>
+      <P>
+        Before a rider accepts the order, cancelling is free: everything held comes back. Once a rider has it, the
+        service charge is kept, and the rest of the price (the delivery fee) comes back according to how far the trip
+        has got:
+      </P>
       <Table
-        head={["When you cancel", "What happens to the money"]}
+        head={["Where the trip is when you cancel", "Delivery fee back to you"]}
         rows={[
-          ["Before a rider has it", "Everything held goes back to your wallet."],
-          [
-            "Once a rider is on the way",
-            "The service charge and the rider's share for the trip so far are charged; the rest goes back.",
-          ],
+          ["A rider has accepted but hasn't set off", "100%"],
+          ["On the way to the pickup", "92.5%"],
+          ["Arrived at the pickup", "75%"],
+          ["Picked up the parcel", "50%"],
+          ["On the way to the drop-off", "42.5%"],
+          ["Arrived at the drop-off", "25%"],
         ]}
       />
       <P>
-        The order&apos;s <C>cancellation</C> says who cancelled it, why, and exactly what was <C>charged_amount</C> and{" "}
-        <C>refunded_amount</C>. You also get <A href="/docs/events/order-cancelled">order.cancelled</A>.
+        These figures are for an order with one pickup and one drop-off. With more stops, every stop counts the same:
+        each one is done, on its way or not started, and the share you get back is worked out across all of them. What
+        you don&apos;t get back pays the rider for the trip so far.
       </P>
       <H2>When we can&apos;t deliver</H2>
-      <P>
-        If no rider takes the order, or a delivery can&apos;t be finished, Pickriders cancels it: its status is{" "}
-        <C>failed</C>, everything held is refunded, and you get <A href="/docs/events/order-failed">order.failed</A>.
-      </P>
+      <List>
+        <li>
+          <strong>No rider takes the order.</strong> You can ring riders again with{" "}
+          <C>POST /orders/{"{id}"}/dispatch</C>. If nobody has accepted after 24 hours (for a scheduled order, 2 hours
+          after its pickup time), Pickriders cancels it and everything held comes back. Its status is <C>failed</C> and
+          you get <A href="/docs/events/order-failed">order.failed</A>.
+        </li>
+        <li>
+          <strong>The rider can&apos;t finish.</strong> We hand the order to another rider, at no extra cost to you, and
+          you get <C>order.rider_changed</C>. If the delivery can&apos;t be finished at all, Pickriders cancels it, its
+          status is <C>failed</C>, and the trip so far is charged as in the table above. If that was the rider&apos;s
+          fault, report it and we refund it (see below).
+        </li>
+      </List>
       <Callout tone="tip" title="Rehearse it">
         <p>
           In test mode, create an order with <C>{'"test_options": { "scenario": "no_riders" }'}</C> and advance it to
           see a failed order from start to end.
         </p>
       </Callout>
+      <H2>The right person gets the parcel</H2>
+      <P>
+        Every drop-off has a <C>confirmation_code</C>. The rider can&apos;t complete the drop-off until the person
+        receiving it gives them that code, so share it only with your customer. See{" "}
+        <A href="/docs/guides/tracking-and-proof">tracking and proof of delivery</A>.
+      </P>
+      <H2>Damaged, missing or late deliveries</H2>
+      <P>We review every report ourselves. Who pays depends on whose fault it was:</P>
+      <Table
+        head={["What we find", "What happens"]}
+        rows={[
+          [
+            "The rider was at fault",
+            "We refund the delivery fee and the package's value to your wallet. The rider bears the cost.",
+          ],
+          [
+            "The problem was on your side or your customer's",
+            "The package isn't covered and the delivery fee isn't refunded.",
+          ],
+        ]}
+      />
+      <P>
+        The package&apos;s value is the <C>package.value</C> you sent when you created the order, so send it on every
+        order. If you didn&apos;t, include proof of what the items were worth in your report.
+      </P>
+      <H2>Reporting a problem</H2>
+      <P>
+        Email <A href="mailto:support@pickriders.com">support@pickriders.com</A> with the order&apos;s ID, what went
+        wrong and any photos. There&apos;s no API for reports yet; we&apos;re working on one.
+      </P>
+      <Table
+        head={["Step", "When"]}
+        rows={[
+          ["You report it", "Within 24 hours of the delivery, or of when it should have arrived"],
+          ["We reply", "The same business day"],
+          ["We settle it", "Within 3 business days of having everything we need"],
+        ]}
+      />
+      <P>Any refund goes to your wallet and shows in your transactions.</P>
     </>
   );
 }
