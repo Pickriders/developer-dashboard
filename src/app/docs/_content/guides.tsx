@@ -336,10 +336,31 @@ export function RiderPricingGuide() {
             Your wallet holds <C>max_amount</C> until an offer is accepted. The rest goes back then.
           </li>
           <li>
-            <C>min_offer_percentage</C> (optional) stops riders offering less than that share of the quoted delivery
-            fee. It defaults to the service area&apos;s floor.
+            <C>min_offer_percentage</C> (optional, 1 to 100) stops riders offering less than that share of the quoted
+            delivery fee. Leave it out and there&apos;s no lower limit: riders can offer any amount up to your maximum.
           </li>
         </List>
+
+        <H2>What you pay</H2>
+        <List>
+          <li>
+            When an offer is accepted, you pay that offer plus the service charge, and the rest of <C>max_amount</C>{" "}
+            goes back to your wallet at once.
+          </li>
+          <li>If the order goes out at the quoted price, you pay the quoted price, and the rest goes back.</li>
+        </List>
+
+        <H2>If no rider takes it</H2>
+        <P>
+          An auto order with no offer by <C>after_s</C> doesn&apos;t fail: it goes out at the quoted price and keeps
+          looking for a rider, like any fixed-price order. A bidding order waits for you to accept an offer, or to
+          cancel. Either way, an order nobody has taken after 24 hours is cancelled at our nightly check, and everything
+          held comes back (<A href="/docs/events/order-failed">order.failed</A>).
+        </P>
+        <P>
+          With <C>{'"dispatch": "manual"'}</C>, riders are first rung when you call{" "}
+          <C>POST /orders/{"{id}"}/dispatch</C>, so <C>after_s</C> starts counting then.
+        </P>
 
         <H2>Good to know</H2>
         <List>
@@ -585,6 +606,13 @@ export function TrackingGuide() {
         Every drop-off has a <C>confirmation_code</C>. Share it with the person receiving the parcel; they tell it to
         the rider on handover. It proves the right person got it.
       </P>
+      <List>
+        <li>
+          It&apos;s always six digits, numbers only, in test and live mode. It comes as a string and can start with 0
+          (for example <C>048213</C>), so store it as text, not a number.
+        </li>
+        <li>It&apos;s made when the drop-off is created and stays the same if the rider changes.</li>
+      </List>
       <H2>Proof of delivery</H2>
       <P>Once a stop is done, it carries its proof:</P>
       <Req guide="tracking-and-proof" name="proof" />
@@ -651,9 +679,9 @@ export function CancellationsGuide() {
       <List>
         <li>
           <strong>No rider takes the order.</strong> You can ring riders again with{" "}
-          <C>POST /orders/{"{id}"}/dispatch</C>. If nobody has accepted after 24 hours (for a scheduled order, 2 hours
-          after its pickup time), Pickriders cancels it and everything held comes back. Its status is <C>failed</C> and
-          you get <A href="/docs/events/order-failed">order.failed</A>.
+          <C>POST /orders/{"{id}"}/dispatch</C>. If nobody has accepted after 24 hours, Pickriders cancels it at its
+          nightly check; a scheduled order is cancelled 2 hours after its pickup time. Either way, everything held comes
+          back. Its status is <C>failed</C> and you get <A href="/docs/events/order-failed">order.failed</A>.
         </li>
         <li>
           <strong>The rider can&apos;t finish.</strong> We hand the order to another rider, at no extra cost to you, and
