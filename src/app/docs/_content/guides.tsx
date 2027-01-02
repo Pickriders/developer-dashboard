@@ -608,8 +608,12 @@ export function TrackingGuide() {
       </P>
       <List>
         <li>
-          It&apos;s always six digits, numbers only, in test and live mode. It comes as a string and can start with 0
-          (for example <C>048213</C>), so store it as text, not a number.
+          It&apos;s numbers only, the same in test and live mode. It comes as a string and can start with 0 (for example{" "}
+          <C>0482</C>), so store it as text, not a number.
+        </li>
+        <li>
+          New orders get a 4-digit code. Orders created before the switch to 4 digits keep their 6-digit code until they
+          finish, so accept either length and don&apos;t check it yourself.
         </li>
         <li>It&apos;s made when the drop-off is created and stays the same if the rider changes.</li>
       </List>

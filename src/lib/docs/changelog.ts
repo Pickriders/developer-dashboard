@@ -14,6 +14,13 @@ export type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    id: "four-digit-confirmation-codes",
+    date: "2027-01-02",
+    kind: "Changed",
+    title: "Confirmation codes are moving to 4 digits",
+    body: "New drop-offs get a 4-digit confirmation_code instead of 6. Orders created before the switch keep their 6-digit code until they finish. The field is still a string of digits that can start with 0: if you check its length, accept 4 or 6, or better, don't check it at all.",
+  },
+  {
     id: "docs-reference",
     date: "2026-11-16",
     kind: "Added",
